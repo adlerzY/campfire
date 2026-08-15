@@ -31,6 +31,16 @@ function typeEffect(element, text, speed = 40, callback) {
   type();
 }
 
+// Restarts a GIF's animation from frame 1 without hitting the network again.
+// Setting the same src back doesn't restart most GIFs, so we briefly clear it
+// and force a reflow before restoring it - the browser serves it from cache.
+function restartGifAnimation(imgEl, src) {
+  if (!imgEl) return;
+  imgEl.src = '';
+  void imgEl.offsetWidth;
+  imgEl.src = src;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   const pcText = document.getElementById('pc-text');
   const mobileText = document.getElementById('mobile-text');
@@ -49,6 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
   
   const soundToggle = document.getElementById('sound-toggle');
   const soundIcon = document.getElementById('sound-icon');
+  const bgAudio = document.getElementById('bg-audio');
   
   const bagToggle = document.getElementById('bag-toggle');
   const invCount = document.getElementById('inv-count');
@@ -59,12 +70,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const donateTrigger = document.getElementById('donate-trigger');
   const donateModal = document.getElementById('donate-modal');
   const donateClose = document.getElementById('donate-close');
+  const footerDonateTrigger = document.getElementById('footer-donate-trigger');
 
   const questText = document.getElementById('quest-text');
 
   const youDiedScreen = document.getElementById('you-died-screen');
   const youDiedTitle = document.getElementById('you-died-title');
   const retryBtn = document.getElementById('retry-btn');
+
+  const siteTitle = document.getElementById('site-title');
 
   const isRealMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
   let isAudioPlaying = false;
@@ -77,6 +91,13 @@ document.addEventListener("DOMContentLoaded", () => {
     { id: 'click_fire', target: 'fire', required: 4, current: 0, desc: "روی آتش ۴ بار کلیک کن", reward: "زغال جادویی" },
     { id: 'click_coki', target: 'coki', required: 3, current: 0, desc: "روی کوکی ۳ بار کلیک کن", reward: "استخوان طلایی" }
   ];
+
+  const itemEmojis = {
+    "قهوه پیکسلی": "☕",
+    "زغال جادویی": "🔥",
+    "استخوان طلایی": "🦴",
+    "تاج پیکسلی": "👑"
+  };
 
   function saveGameState() {
     const gameState = {
@@ -139,6 +160,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function addItemToInventory(itemName, successMessage, fullMessage) {
+    if (inventory.length >= 8) {
+      showFloatingBubble(fullMessage, true);
+      return;
+    }
+    inventory.push(itemName);
+    updateInventoryUI();
+    showFloatingBubble(successMessage, false);
+  }
+
   function updateInventoryUI() {
     if (inventory.length > 0) {
       invCount.textContent = inventory.length;
@@ -151,7 +182,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const slot = document.createElement('div');
       slot.className = "border border-gray-800 bg-[#12131a] flex items-center justify-center text-xs p-1 h-10 w-10 relative";
       if (inventory[i]) {
-        slot.textContent = inventory[i] === "قهوه پیکسلی" ? "☕" : inventory[i] === "زغال جادویی" ? "🔥" : "🦴";
+        slot.textContent = itemEmojis[inventory[i]] || "❔";
         slot.title = inventory[i];
       }
       invSlots.appendChild(slot);
@@ -170,19 +201,48 @@ document.addEventListener("DOMContentLoaded", () => {
     donateModal.classList.remove('hidden');
   });
 
+  if (footerDonateTrigger) {
+    footerDonateTrigger.addEventListener('click', () => {
+      donateModal.classList.remove('hidden');
+    });
+  }
+
   donateClose.addEventListener('click', () => {
-    donateModal.classList.remove('hidden');
+    donateModal.classList.add('hidden');
     buttonsWrapper.classList.remove('hidden');
   });
 
   if (soundToggle) {
     soundToggle.addEventListener('click', () => {
+      if (!bgAudio) return;
       if (isAudioPlaying) {
+        bgAudio.pause();
         soundIcon.textContent = "🔇";
       } else {
+        bgAudio.volume = 0.4;
+        bgAudio.play().catch(() => {
+          // Autoplay-with-sound can still be blocked by some browsers even on a click;
+          // fail silently instead of throwing in the console.
+        });
         soundIcon.textContent = "🔊";
       }
       isAudioPlaying = !isAudioPlaying;
+    });
+  }
+
+  // Secret: click the ADLERZ title 5 times to find a hidden item.
+  if (siteTitle) {
+    let titleClickCount = 0;
+    siteTitle.addEventListener('click', () => {
+      titleClickCount++;
+      if (titleClickCount >= 5) {
+        titleClickCount = 0;
+        addItemToInventory(
+          "تاج پیکسلی",
+          "یه رمز پیدا کردی! تاج پیکسلی گرفتی 👑",
+          "کیفت پر شده! جایی برای تاج نداری."
+        );
+      }
     });
   }
 
@@ -226,6 +286,26 @@ document.addEventListener("DOMContentLoaded", () => {
   const originalMobileText = mobileText.innerHTML.trim();
   const initialText = isLargeScreen ? originalPcText : originalMobileText;
 
+  // ?ref=<project-slug> lets other projects link here with a bit of context,
+  // e.g. adlerz.dev?ref=weather-app -> a personalized opening line.
+  const urlParams = new URLSearchParams(window.location.search);
+  const refParam = urlParams.get('ref');
+
+  const knownRefs = {
+    // add slugs here as new projects link back, e.g. 'weather-app': 'وذر اپ'
+  };
+
+  function getRefGreeting(ref) {
+    if (!ref) return null;
+    const safeRef = ref.replace(/[^a-zA-Z0-9\-_ ]/g, '').trim().slice(0, 30);
+    if (!safeRef) return null;
+    const label = knownRefs[safeRef.toLowerCase()] || safeRef;
+    return `از پروژه‌ی «${label}» اومدی؟ باحاله که سر زدی 👀<br>`;
+  }
+
+  const refGreeting = getRefGreeting(refParam);
+  const finalInitialText = refGreeting ? refGreeting + initialText : initialText;
+
   const lockedRandomMessages = [
     "انگول نکن",
     "بشین بچه",
@@ -250,11 +330,50 @@ document.addEventListener("DOMContentLoaded", () => {
   const KNIGHT_STATIC = "knight_2.png"; 
 
   setTimeout(() => {
-    typeEffect(activeText, initialText, 35, () => {
+    typeEffect(activeText, finalInitialText, 35, () => {
       isTypingActive = false;
       showChoices();
     });
   }, 300);
+
+  // Keep activeText / activeChoicesContainer in sync with the pc/mobile box
+  // that's actually visible after the viewport crosses the 1280px breakpoint
+  // (same threshold Tailwind's `xl:` uses to swap pc-box/mobile-box).
+  function handleResize() {
+    const newIsLargeScreen = window.innerWidth >= 1280;
+    if (newIsLargeScreen === isLargeScreen) return;
+
+    const wasLocked = selectionLocked;
+    const previousActiveText = activeText;
+    const previousChoicesContainer = activeChoicesContainer;
+    const choicesWereVisible = !previousChoicesContainer.classList.contains('hidden');
+
+    previousChoicesContainer.classList.add('hidden');
+
+    isLargeScreen = newIsLargeScreen;
+    activeText = isLargeScreen ? pcText : mobileText;
+    activeChoicesContainer = isLargeScreen ? pcChoices : mobileChoices;
+
+    if (!isLargeScreen && !wasLocked && !isTypingInProgress) {
+      // Shrinking mid-story: this is the "caught you resizing" reaction.
+      isTypingActive = true;
+      activeText.classList.remove('typing');
+      activeText.classList.add('typing-red');
+      if (mobileEmoji) mobileEmoji.classList.add('animate-bounce');
+      typeEffect(activeText, "عه عه!!! چرا داری منو به زمین میکشی مسافر!!!!", 35, () => {
+        isTypingActive = false;
+        if (choicesWereVisible) showChoices();
+      });
+    } else {
+      // Growing back, or already locked/typing: just carry the current text over.
+      activeText.innerHTML = previousActiveText.innerHTML;
+      activeText.classList.remove('typing', 'typing-red');
+      activeText.classList.add(activeText.id === 'mobile-text' ? 'typing-red' : 'typing');
+      if (choicesWereVisible && !wasLocked) showChoices();
+    }
+  }
+
+  window.addEventListener('resize', handleResize);
 
   let emberIntervalTime = 250;
   let emberTimer = null;
@@ -438,7 +557,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (knightImg) {
-    knightImg.src = "knight.gif?v=" + Math.random();
+    restartGifAnimation(knightImg, "knight.gif");
     knightImg.addEventListener('click', (e) => {
       e.stopPropagation();
       progressQuest('knight');
@@ -480,7 +599,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 3000);
 
     function triggerKnightAnimation() {
-      knightImg.src = "knight.gif?v=" + Math.random();
+      restartGifAnimation(knightImg, "knight.gif");
       setTimeout(() => {
         knightImg.src = KNIGHT_STATIC; 
         scheduleNextKnightAnimation();
