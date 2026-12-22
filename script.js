@@ -408,7 +408,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function afterAcceptance() {
     if (storyReady) return;
     storyReady = true;
-    typeEffect(activeText, "خوبه، نامه هم رفت سر جاش.<br>بشین، هنوز تا صبح وقت داریم.", 23);
+    typeEffect(activeText, "<span dir=\"ltr\">Abracadabra! ✨</span><br>بشین، هنوز تا صبح وقت داریم.", 23);
     for (const button of document.querySelectorAll('[data-story]')) button.classList.remove('hidden');
   }
 
