@@ -21,3 +21,9 @@ Built with HTML, JavaScript and Tailwind CSS. No backend or account required. Qu
 Clone the repository and serve the folder with any static web server. Open `index.html` to explore the campfire.
 
 Feel free to take a look around.
+
+## Audio credits
+
+- [Fire Crackle](https://commons.wikimedia.org/wiki/File:Fire_Crackle.wav) by Dma62 — CC0 1.0; filtered, level-adjusted and looped for Campfire.
+
+The speaker toggles the fire and local music. The music-note button selects a personal audio file; it stays on your device and is never uploaded.
