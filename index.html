@@ -13,7 +13,7 @@
   <link rel="icon" href="knight_2.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preload" as="image" href="knight-letter-01.png">
-  <script src="script.js?v=knight-6" defer></script>
+  <script src="script.js?v=knight-7" defer></script>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
   <style>
     html, body {
@@ -93,10 +93,50 @@
     .animate-you-died {
       animation: youDiedText 2.5s cubic-bezier(0.1, 0.7, 0.1, 1) forwards;
     }
+
+    .coki-bark {
+      position: absolute;
+      left: 78%;
+      top: 33%;
+      z-index: 45;
+      pointer-events: none;
+      padding: 5px 9px;
+      width: max-content;
+      max-width: 126px;
+      border: 2px solid #ffbe1a;
+      background: #0d0e15;
+      color: #ffbe1a;
+      font-size: 11px;
+      line-height: 1.45;
+      font-weight: 700;
+      white-space: normal;
+      text-align: center;
+      direction: rtl;
+      box-shadow: 3px 3px 0 #05060b;
+      animation: cokiBarkPop 2.3s steps(5, end) forwards;
+    }
+    .coki-bark::before {
+      content: '';
+      position: absolute;
+      left: -6px;
+      top: 8px;
+      width: 8px;
+      height: 8px;
+      background: #0d0e15;
+      border-left: 2px solid #ffbe1a;
+      border-bottom: 2px solid #ffbe1a;
+      transform: rotate(45deg);
+    }
+    @keyframes cokiBarkPop {
+      0% { opacity: 0; transform: translateX(-3px) scale(.92); }
+      12%, 78% { opacity: 1; transform: translateX(0) scale(1); }
+      100% { opacity: 0; transform: translateX(5px) scale(1); }
+    }
     @media (prefers-reduced-motion: reduce) {
       .pixel-star,
       .fade-in-pixel,
       .pixel-pop-bubble,
+      .coki-bark,
       .hit-shake,
       .hit-shake-coki,
       .pixel-ember,
