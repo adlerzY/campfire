@@ -105,7 +105,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function progressQuest(targetType) {
-    if (!currentQuest || currentQuest.target !== targetType) return;
+    if (!currentQuest || currentQuest.target !== targetType) return false;
     currentQuest.current++;
     saveGameState();
     updateQuestUI();
@@ -119,7 +119,9 @@ document.addEventListener("DOMContentLoaded", () => {
         showFloatingBubble(`کوست کامل شد! ${currentQuest.reward} دریافت کردی.`, false);
       }
       initRandomQuest();
+      return true;
     }
+    return false;
   }
 
   function addItemToInventory(itemName, successMessage, fullMessage) {
@@ -248,10 +250,27 @@ document.addEventListener("DOMContentLoaded", () => {
   const refGreeting = getRefGreeting(refParam);
   const finalInitialText = refGreeting ? refGreeting + initialText : initialText;
 
-  const lockedRandomMessages = ["کمی آرام‌تر.", "آتش هنوز روشن است.", "همه چیز قرار نیست یک‌باره اتفاق بیفتد."];
+  const knightQuips = [
+    "انگول نکن",
+    "مگه کوری؟",
+    "بشین بچه",
+    "نکو بچه",
+    "باع",
+    "کرم داری؟",
+    "موز داری؟",
+    "هندونه داری؟",
+    "بادومجون داری؟",
+    "میخاره؟",
+    "میخاری؟",
+    "میخوری؟"
+  ];
+  let lastKnightQuip = "";
 
-  const oracleMessages = ["گاهی یک ایده کوچک ارزش دنبال کردن دارد.", "پروژه‌ها از یک مسئله ساده شروع می‌شوند.", "اگر چیزی جالب بود، ارزش بررسی بیشتر را دارد.", "هر بار که برمی‌گردید، شاید چیز تازه‌ای اینجا باشد.", "گاهی بهتر است کنار آتش بمانید و فکر کنید."];
-
+  function nextKnightQuip() {
+    const options = knightQuips.filter(line => line !== lastKnightQuip);
+    lastKnightQuip = options[Math.floor(Math.random() * options.length)];
+    return lastKnightQuip;
+  }
 
   const letterFiles = [1, 2, 3, 4].map(n => 'knight-letter-0' + n + '.png');
   const drinkFile = 'knight-drink-sheet.png';
@@ -572,34 +591,11 @@ document.addEventListener("DOMContentLoaded", () => {
   if (knightImg) {
     knightImg.addEventListener('click', (e) => {
       e.stopPropagation();
-      progressQuest('knight');
+      const questCompleted = progressQuest('knight');
       knightImg.classList.remove('hit-shake');
-      void knightImg.offsetWidth; 
+      void knightImg.offsetWidth;
       knightImg.classList.add('hit-shake');
-
-      if (!selectionLocked) {
-        showFloatingBubble("ابتدا انتخاب کنید.", false);
-      } 
-      else if (selectionLocked) {
-        if (isTypingInProgress) return;
-
-        if (Math.random() < 0.4) {
-          const randomIndex = Math.floor(Math.random() * lockedRandomMessages.length);
-          const randomMsg = lockedRandomMessages[randomIndex];
-          showFloatingBubble(randomMsg, !isRealMobile);
-        } else {
-          const randomOracleIndex = Math.floor(Math.random() * oracleMessages.length);
-          const randomOracleMsg = oracleMessages[randomOracleIndex];
-          isTypingActive = true;
-          if (isRealMobile) {
-            activeText.classList.remove('typing-red');
-            activeText.classList.add('typing');
-          }
-          typeEffect(activeText, randomOracleMsg, 30, () => {
-            isTypingActive = false;
-          });
-        }
-      }
+      if (!questCompleted) showFloatingBubble(nextKnightQuip(), false);
     });
 
   }
