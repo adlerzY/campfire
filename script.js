@@ -129,7 +129,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const siteTitle = document.getElementById('site-title');
 
   const isRealMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-  let wantsFireSound = false;
+  let wantsFireSound = true;
+  try { wantsFireSound = localStorage.getItem('campfire_sound') !== 'off'; } catch {}
 
   let inventory = [];
   let currentQuest = null;
@@ -249,36 +250,62 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   if (soundToggle && bgAudio && soundIcon) {
+    bgAudio.volume = 0.65;
+    let playSequence = 0;
+
     function updateFireControl() {
       const playing = wantsFireSound && !bgAudio.paused;
       soundToggle.setAttribute('aria-pressed', String(playing));
       soundIcon.textContent = String.fromCodePoint(playing ? 128266 : 128263);
+      soundToggle.title = playing ? tr('خاموش کردن صدای آتش','Mute campfire') : tr('روشن کردن صدای آتش','Play campfire');
+      soundToggle.setAttribute('aria-label', soundToggle.title);
+    }
+
+    async function startFireSound() {
+      if (!wantsFireSound || !bgAudio.paused) return;
+      const attempt = ++playSequence;
+      try {
+        await bgAudio.play();
+      } catch {
+        if (attempt === playSequence) updateFireControl();
+        return;
+      }
+      if (!wantsFireSound) bgAudio.pause();
+      if (attempt === playSequence) updateFireControl();
+    }
+
+    function saveSoundPreference(enabled) {
+      try { localStorage.setItem('campfire_sound', enabled ? 'on' : 'off'); } catch {}
     }
 
     bgAudio.addEventListener('playing', updateFireControl);
     bgAudio.addEventListener('pause', updateFireControl);
-    bgAudio.addEventListener('error', () => {
-      wantsFireSound = false;
-      updateFireControl();
-    });
+    bgAudio.addEventListener('error', updateFireControl);
 
-    soundToggle.addEventListener('click', async () => {
-      wantsFireSound = !wantsFireSound;
-      if (!wantsFireSound) {
+    function resumeFireOnGesture(event) {
+      if (event.target instanceof Element && event.target.closest('#sound-toggle')) return;
+      if (wantsFireSound && bgAudio.paused) void startFireSound();
+    }
+
+    document.addEventListener('click', resumeFireOnGesture, { capture: true, passive: true });
+    document.addEventListener('keydown', resumeFireOnGesture, { capture: true });
+
+    soundToggle.addEventListener('click', () => {
+      if (wantsFireSound && !bgAudio.paused) {
+        wantsFireSound = false;
+        ++playSequence;
+        saveSoundPreference(false);
         bgAudio.pause();
         updateFireControl();
-        return;
+      } else {
+        wantsFireSound = true;
+        saveSoundPreference(true);
+        void startFireSound();
       }
-      bgAudio.volume = 0.65;
-      try {
-        await bgAudio.play();
-        if (!wantsFireSound) bgAudio.pause();
-      } catch {
-        wantsFireSound = false;
-        bgAudio.pause();
-      }
-      updateFireControl();
     });
+
+    updateFireControl();
+    if (wantsFireSound) void startFireSound();
   }
 
   if (siteTitle) {
