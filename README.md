@@ -24,6 +24,12 @@ Feel free to take a look around.
 
 ## Audio credits
 
-- [Fire Crackle](https://commons.wikimedia.org/wiki/File:Fire_Crackle.wav) by Dma62 — CC0 1.0; filtered, level-adjusted and looped for Campfire.
+- [Campfire sound ambience](https://commons.wikimedia.org/wiki/File:Campfire_sound_ambience.ogg) by Glaneur de sons — [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Wikimedia Commons MP3 transcode, looped with playback volume adjustment.
 
 The speaker toggles the fire ambience.
+
+## Languages
+
+Switch between English and Persian using the flag beside the sound button. Quest progress stays in your browser.
+
+- [Lion and Sun flag](https://commons.wikimedia.org/wiki/File:Lion_and_Sun_flag_(historical).svg) by ConflictFan — CC0 1.0.

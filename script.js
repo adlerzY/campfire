@@ -54,6 +54,48 @@ function typeEffect(element, text, speed = 23, callback) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+
+  const languageToggle = document.getElementById('language-toggle');
+  const languageFlag = document.getElementById('language-flag');
+  const languageURL = new URL(window.location.href);
+  let language = languageURL.searchParams.get('lang');
+  if (language !== 'fa' && language !== 'en') {
+    try { language = localStorage.getItem('campfire_language'); } catch {}
+  }
+  const english = language === 'en';
+  const tr = (fa, en) => english ? en : fa;
+  const questLabels = {click_knight: 'Click the knight 5 times', click_fire: 'Click the fire 4 times', click_coki: 'Click Coki 3 times'};
+  const itemLabels = {'قهوه پیکسلی':'Pixel Coffee','زغال جادویی':'Magic Charcoal','استخوان طلایی':'Golden Bone','تاج پیکسلی':'Pixel Crown'};
+  const itemLabel = item => english ? (itemLabels[item] || item) : item;
+  document.documentElement.lang = english ? 'en' : 'fa';
+  document.documentElement.dir = english ? 'ltr' : 'rtl';
+  for (const selector of ['#pc-box','#mobile-box','#buttons-wrapper','#inventory-modal','#quest-container']) {
+    const element = document.querySelector(selector);
+    if (element) element.dir = english ? 'ltr' : 'rtl';
+  }
+  if (english) {
+    document.title = 'Adlerz Zone | Campfire';
+    document.getElementById('quest-container').classList.remove('text-right');
+    document.getElementById('quest-container').classList.add('text-left');
+  }
+  for (const element of document.querySelectorAll('[data-fa][data-en]')) element.textContent = tr(element.dataset.fa, element.dataset.en);
+  for (const element of document.querySelectorAll('[data-aria-fa][data-aria-en]')) element.setAttribute('aria-label', tr(element.dataset.ariaFa, element.dataset.ariaEn));
+  if (languageToggle && languageFlag) {
+    languageFlag.src = english ? 'us-flag.svg' : 'iran-lion-sun.svg';
+    languageFlag.alt = english ? 'English' : 'فارسی';
+    languageToggle.title = tr('تغییر زبان به انگلیسی','Switch to Persian');
+    languageToggle.setAttribute('aria-label', languageToggle.title);
+    languageToggle.addEventListener('click', () => {
+      const next = english ? 'fa' : 'en';
+      try { localStorage.setItem('campfire_language', next); } catch {}
+      languageURL.searchParams.set('lang', next);
+      window.location.assign(languageURL.href);
+    });
+  }
+  const soundButton = document.getElementById('sound-toggle');
+  soundButton.title = tr('صدای آتش','Campfire sound');
+  soundButton.setAttribute('aria-label',soundButton.title);
+
   const pcText = document.getElementById('pc-text');
   const mobileText = document.getElementById('mobile-text');
   const pcChoices = document.getElementById('pc-choices');
@@ -142,10 +184,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function updateQuestUI() {
     if (!currentQuest) {
-      questText.textContent = "کوستی فعال نیست.";
+      questText.textContent = tr("کوستی فعال نیست.", "No active quest");
       return;
     }
-    questText.textContent = `${currentQuest.desc} (${currentQuest.current}/${currentQuest.required})`;
+    questText.textContent = `${english ? questLabels[currentQuest.id] : currentQuest.desc} (${currentQuest.current}/${currentQuest.required})`;
   }
 
   function progressQuest(targetType) {
@@ -156,11 +198,11 @@ document.addEventListener("DOMContentLoaded", () => {
     
     if (currentQuest.current >= currentQuest.required) {
       if (inventory.length >= 8) {
-        showFloatingBubble("کیفت پر شده! جایی برای آیتم جدید نداری.", true);
+        showFloatingBubble(tr("کیفت پر شده! جایی برای آیتم جدید نداری.", "Your bag is full There is no room for another item"), true);
       } else {
         inventory.push(currentQuest.reward);
         updateInventoryUI();
-        showFloatingBubble(`کوست کامل شد! ${currentQuest.reward} دریافت کردی.`, false);
+        showFloatingBubble(tr(`کوست کامل شد! ${currentQuest.reward} دریافت کردی.`, `Quest complete You received ${itemLabel(currentQuest.reward)}`), false);
       }
       initRandomQuest();
       return true;
@@ -191,7 +233,7 @@ document.addEventListener("DOMContentLoaded", () => {
       slot.className = "border border-gray-800 bg-[#12131a] flex items-center justify-center text-xs p-1 h-10 w-10 relative";
       if (inventory[i]) {
         slot.textContent = itemEmojis[inventory[i]] || "❔";
-        slot.title = inventory[i];
+        slot.title = itemLabel(inventory[i]);
       }
       invSlots.appendChild(slot);
     }
@@ -227,7 +269,7 @@ document.addEventListener("DOMContentLoaded", () => {
         updateFireControl();
         return;
       }
-      bgAudio.volume = 0.45;
+      bgAudio.volume = 0.65;
       try {
         await bgAudio.play();
         if (!wantsFireSound) bgAudio.pause();
@@ -247,8 +289,8 @@ document.addEventListener("DOMContentLoaded", () => {
         titleClickCount = 0;
         addItemToInventory(
           "تاج پیکسلی",
-          "یه رمز پیدا کردی! تاج پیکسلی گرفتی 👑",
-          "کیفت پر شده! جایی برای تاج نداری."
+          tr("یه رمز پیدا کردی! تاج پیکسلی گرفتی 👑", "You found a secret Pixel Crown unlocked 👑"),
+          tr("کیفت پر شده! جایی برای تاج نداری.", "Your bag is full There is no room for the crown")
         );
       }
     });
@@ -289,7 +331,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let selectedOption = 'yes'; 
   let selectionLocked = false;    
   
-  const initialText = "من ادلرز هستم؛ وب می‌سازم، بازی می‌کنم و هر از گاهی هم همین‌جا کنار آتش می‌نشینم." ;
+  const initialText = tr("من ادلرز هستم؛ وب می‌سازم، بازی می‌کنم و هر از گاهی هم همین‌جا کنار آتش می‌نشینم.", "I am Adlerz I build websites play games and sometimes sit right here by the fire") ;
 
   const urlParams = new URLSearchParams(window.location.search);
   const refParam = urlParams.get('ref');
@@ -302,13 +344,26 @@ document.addEventListener("DOMContentLoaded", () => {
     const safeRef = ref.replace(/[^a-zA-Z0-9\-_ ]/g, '').trim().slice(0, 30);
     if (!safeRef) return null;
     const label = knownRefs[safeRef.toLowerCase()] || safeRef;
-    return `از پروژه‌ی «${label}» اومدی؟ باحاله که سر زدی 👀<br>`;
+    return tr(`از پروژه‌ی «${label}» اومدی؟ باحاله که سر زدی 👀<br>`, `Coming from ${label} Nice to see you 👀<br>`);
   }
 
   const refGreeting = getRefGreeting(refParam);
   const finalInitialText = refGreeting ? refGreeting + initialText : initialText;
 
-  const knightQuips = [
+  const knightQuips = english ? [
+  "Hands off",
+  "Are you blind",
+  "Sit down kid",
+  "Behave kid",
+  "Bruh",
+  "Got ants in your pants",
+  "Got a banana",
+  "Got a watermelon",
+  "Got an eggplant",
+  "Itchy",
+  "You scratching yourself",
+  "You hungry"
+] : [
     "انگول نکن",
     "مگه کوری؟",
     "بشین بچه",
@@ -430,7 +485,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function afterAcceptance() {
     if (storyReady) return;
     storyReady = true;
-    typeEffect(activeText, "<span dir=\"ltr\">Abracadabra! ✨</span><br>بشین، هنوز تا صبح وقت داریم.", 23);
+    typeEffect(activeText, tr("<span dir=\"ltr\">Abracadabra! ✨</span><br>بشین، هنوز تا صبح وقت داریم.", "<span dir=\"ltr\">Abracadabra ✨</span><br>Have a seat We have until morning"), 23);
     for (const button of document.querySelectorAll('[data-story]')) button.classList.remove('hidden');
   }
 
@@ -454,13 +509,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!available) {
       knightState('idle', 1);
       if (knightAccepted) { afterAcceptance(); startDrinking(); }
-      else typeEffect(activeText, "خب...<br>" + finalInitialText, 23);
+      else typeEffect(activeText, tr("خب...<br>", "Alright<br>") + finalInitialText, 23);
       return;
     }
     const hold = () => {
       letterFrame(3, 'letter-held');
       if (knightAccepted) stowLetter();
-      else typeEffect(activeText, "خب...<br>" + finalInitialText, 23);
+      else typeEffect(activeText, tr("خب...<br>", "Alright<br>") + finalInitialText, 23);
     };
     if (reducedMotion.matches) hold();
     else playKnightFrames([[0, 120], [1, 150], [2, 150], [3, 130]], letterFrame, 'letter-reveal', hold);
@@ -481,7 +536,34 @@ document.addEventListener("DOMContentLoaded", () => {
     knightRaf = null;
   }
 
-  const campfireTales = [
+  const campfireTales = english ? [
+  "The king said my kingdom is in danger<br>I said please send me a screenshot of the error",
+  "I asked a dragon if it could light a fire<br>It said yes then asked if I had a match",
+  "I told Coki to chase his dreams<br>Five minutes later he came back with a piece of bread",
+  "A cucumber asked a fortune teller about its future<br>Looks pretty pickled",
+  "A wizard said he would disappear before my eyes<br>I said pay for your tea first",
+  "Coki and I went to a party and someone asked whose dog he was<br>He stared at me so I said I belonged to him",
+  "The king offered me anything for my bravery<br>I asked him to hold my helmet and he is still waiting",
+  "A pumpkin got stood up on a date<br>Went home and became a couch potato",
+  "I asked a bear why it liked honey<br>It asked if this was a job interview",
+  "A fish came to the fire and I asked if anything was wrong<br>It said no in the driest voice imaginable",
+  "Coki took my sword and walked away<br>I told him to come back and he barked I lost the argument",
+  "I offered a frog some tea<br>It jumped into my cup",
+  "I told someone my armor was handed down for generations<br>They asked when I last washed it",
+  "A hen said she was going to wake up early tomorrow<br>The rooster told her to tell her alarm clock",
+  "Coki stared at me looking very serious<br>I thought he had something to say but he sneezed and left",
+  "An old man granted me three wishes<br>I asked for tea sugar and more sugar",
+  "A giant said I had to go through him<br>I told him to move so I could use the sidewalk",
+  "A knight searched for his missing half<br>Turns out Coki ate the other half of his sandwich",
+  "I wrote you a thousand poems<br>Then fell asleep before the good part",
+  "I heard your footsteps and my heart skipped a beat<br>It was Coki dragging a saucepan",
+  "I wrote a love letter beneath the moon<br>Coki ate it before I could swoon",
+  "In the name of bread and cheese<br>Coki take a picture before you steal my dinner please",
+  "They said love takes heart<br>I said I have one and they told me liver does not count",
+  "An eggplant said it would be king someday<br>Last seen next to a bowl of dip",
+  "A lion asked a rabbit why it was not scared<br>Not today buddy come back tomorrow",
+  "I fell asleep by the fire and woke up with Coki under my blanket<br>He owns me now"
+] : [
     "پادشاه گفت: سرزمینم در خطر است.<br>گفتم: لطفاً یه اسکرین‌شات از ارورش بفرستید.",
     "از اژدها پرسیدم می‌تونی آتیش روشن کنی؟ گفت آره.<br>گفتم خب روشن کن. گفت کبریت داری؟",
     "به کوکی گفتم برو دنبال آرزوهات.<br>پنج دقیقه بعد با یه تیکه نون برگشت.",
@@ -526,7 +608,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   showChoices();
-  typeEffect(activeText, "بزا ببینم این نامه عاشقانمو کجا گذاشتم...", 23, beginKnightScene);
+  typeEffect(activeText, tr("بزا ببینم این نامه عاشقانمو کجا گذاشتم...", "Let me see where I put that love letter"), 23, beginKnightScene);
 
   function handleResize() {
     const nextLarge = window.innerWidth >= 1280;
@@ -576,9 +658,9 @@ document.addEventListener("DOMContentLoaded", () => {
       for(let i=0; i<15; i++) { setTimeout(createEmber, i * 30); }
       
       if (storyReady && !isTypingInProgress) {
-        showFloatingBubble("هومم... گرم‌تر شد.", false);
+        showFloatingBubble(tr("هومم... گرم‌تر شد.", "Hmm much warmer"), false);
         if (Math.random() > 0.5) {
-          const fireThanks = "ممنون مسافر! هیزم خوبی بود. حالا بیا باز هم کنار آتش استراحت کن.";
+          const fireThanks = tr("ممنون مسافر! هیزم خوبی بود. حالا بیا باز هم کنار آتش استراحت کن.", "Thanks traveler That was good firewood Come rest by the fire again");
           typeEffect(activeText, fireThanks, 30);
         }
       }
@@ -699,7 +781,14 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
 
-  const cokiReplies = [
+  const cokiReplies = english ? [
+  "Yeah play with him not me",
+  "Coki put that down",
+  "Coki come here the traveler brought us bananas",
+  "Coki that is a traveler not dinner",
+  "Coki hand me that sword",
+  "Go talk to Coki I am listening"
+] : [
     "آره، با اون بازی کن، با این بازی نکن.",
     "کوکی، اونو بذار زمین! با اون بازی نکن.",
     "کوکی بیا، مسافر برامون موز آورده.",
@@ -707,7 +796,14 @@ document.addEventListener("DOMContentLoaded", () => {
     "کوکی، شمشیرتو بده ببینم چی تو دهنته.",
     "تو با کوکی حرف بزن، من گوش می‌دم."
   ];
-  const idleReplies = [
+  const idleReplies = english ? [
+  "Coki look they are just staring at us",
+  "Hello buddy",
+  "You there",
+  "Yoooooooooooooooo",
+  "Coki I think the traveler fell asleep",
+  "Traveler this silence is getting suspicious"
+] : [
     "کوکی نگا... داره نگامون می‌کنه، کاری نمی‌کنه.",
     "الو؟ داش؟",
     "هستی؟",
@@ -715,7 +811,12 @@ document.addEventListener("DOMContentLoaded", () => {
     "کوکی، فکر کنم مسافر خوابش برده.",
     "مسافر؟ این سکوت داره مشکوک می‌شه."
   ];
-  const returnReplies = [
+  const returnReplies = english ? [
+  "Where did you go",
+  "Dude you are alive Want some tea",
+  "Finally back The tea got cold",
+  "Oh hey Coki was getting worried"
+] : [
     "کجا رفته بودی؟",
     "دا؟ زنده شدی؟ چایی بیارم؟",
     "بالاخره برگشتی؟ چایی سرد شد.",
@@ -774,7 +875,7 @@ document.addEventListener("DOMContentLoaded", () => {
     anchor.querySelectorAll('.coki-bark').forEach(bubble => bubble.remove());
     const bubble = document.createElement('div');
     bubble.className = 'coki-bark';
-    bubble.textContent = Array(count).fill("هاپ").join(" ");
+    bubble.textContent = Array(count).fill(tr("هاپ", "Woof")).join(" ");
     anchor.appendChild(bubble);
     bubble.addEventListener('animationend', () => bubble.remove(), {once: true});
     setTimeout(() => bubble.remove(), 2500);

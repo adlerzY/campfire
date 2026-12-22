@@ -13,7 +13,7 @@
   <link rel="icon" href="knight_2.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preload" as="image" href="knight-letter-01.png">
-  <script src="script.js?v=knight-13" defer></script>
+  <script src="script.js?v=knight-14" defer></script>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
   <style>
     html, body {
@@ -152,13 +152,13 @@
 </head>
 <body class="bg-[#05060b] text-[#e0e0e6] h-[100dvh] md:h-screen flex flex-col justify-between p-4 md:p-6 relative overflow-hidden select-none">
 
-  <audio id="bg-audio" loop preload="none" src="campfire-fire-loop.wav?v=3"></audio>
+  <audio id="bg-audio" loop preload="none" src="campfire-fire-ambience.mp3?v=1"></audio>
 
 
   <div id="you-died-screen" dir="ltr" class="fixed inset-0 bg-black/95 opacity-0 pointer-events-none z-50 flex flex-col items-center justify-center transition-opacity duration-1000">
-    <h2 id="you-died-title" class="text-red-700 font-bold text-3xl md:text-6xl pixel-font drop-shadow-[0_0_15px_rgba(200,0,0,0.9)] text-center px-4">YOU FAILED</h2>
-    <p class="text-gray-500 text-xs md:text-sm mt-4 font-bold pixel-font">YOUR JOURNEY ENDS HERE...</p>
-    <button id="retry-btn" class="mt-10 text-xs text-red-500 border-2 border-red-800 bg-red-950/30 px-6 py-3 hover:border-red-500 hover:bg-red-900/50 hover:text-white transition-all pixel-font hidden shadow-[0_0_10px_rgba(255,0,0,0.3)]">TRY AGAIN?</button>
+    <h2 id="you-died-title" class="text-red-700 font-bold text-3xl md:text-6xl pixel-font drop-shadow-[0_0_15px_rgba(200,0,0,0.9)] text-center px-4" data-fa="شکست خوردی" data-en="YOU FAILED">شکست خوردی</h2>
+    <p class="text-gray-500 text-xs md:text-sm mt-4 font-bold pixel-font" data-fa="سفر تو اینجا تموم شد" data-en="YOUR JOURNEY ENDS HERE">سفر تو اینجا تموم شد</p>
+    <button id="retry-btn" class="mt-10 text-xs text-red-500 border-2 border-red-800 bg-red-950/30 px-6 py-3 hover:border-red-500 hover:bg-red-900/50 hover:text-white transition-all pixel-font hidden shadow-[0_0_10px_rgba(255,0,0,0.3)]" data-fa="دوباره تلاش کن" data-en="TRY AGAIN">دوباره تلاش کن</button>
   </div>
 
   <div class="absolute inset-0 pointer-events-none overflow-hidden z-0">
@@ -175,13 +175,14 @@
     <div class="absolute w-1.5 h-1.5 bg-white pixel-star top-[5%] left-[55%]" style="animation-delay: 1.3s;"></div>
   </div>
 
-  <header class="w-full flex flex-col sm:flex-row justify-between items-center sm:items-start gap-2 md:gap-4 z-30 mt-2 md:mt-4 px-2 md:px-12">
+  <header dir="rtl" class="w-full flex flex-col sm:flex-row justify-between items-center sm:items-start gap-2 md:gap-4 z-30 mt-2 md:mt-4 px-2 md:px-12">
     <div class="flex sm:flex-col items-center sm:items-end gap-2 md:gap-4 order-2 sm:order-3 w-full sm:w-auto justify-between sm:justify-start">
       <div class="flex items-center gap-2 md:gap-3">
         <button id="sound-toggle" type="button" aria-label="صدای آتش" aria-pressed="false" title="صدای آتش" class="bg-[#1e2030] hover:bg-[#282b40] border-4 border-[#ffbe1a] active:translate-y-0.5 p-2 md:p-3.5 flex items-center justify-center shadow-[4px_4px_0_0_rgba(0,0,0,0.6)]">
           <span id="sound-icon" class="text-xl md:text-2xl">🔇</span>
         </button>
 
+          <button id="language-toggle" type="button" aria-label="تغییر زبان به انگلیسی" title="تغییر زبان به انگلیسی" class="bg-[#1e2030] hover:bg-[#282b40] border-4 border-[#ffbe1a] active:translate-y-0.5 p-2 md:p-3.5 flex items-center justify-center shadow-[4px_4px_0_0_rgba(0,0,0,0.6)]"><img id="language-flag" src="iran-lion-sun.svg" alt="فارسی" width="26" height="16" class="w-6 md:w-7 h-4 md:h-[18px] object-contain"></button>
           <button id="bag-toggle" class="bg-[#1e2030] hover:bg-[#282b40] border-4 border-[#ffbe1a] active:translate-y-0.5 p-2 md:p-3.5 flex items-center justify-center shadow-[4px_4px_0_0_rgba(0,0,0,0.6)] relative">
           <span class="text-xl md:text-2xl">🎒</span>
           <span id="inv-count" class="absolute -bottom-1.5 -right-1.5 bg-red-600 text-white text-[10px] pixel-font px-1.5 py-0.5 font-bold rounded border border-white hidden">0</span>
@@ -189,7 +190,7 @@
       </div>
       
       <div id="quest-container" class="bg-[#0d0e15]/95 border-4 border-[#ffbe1a] p-2 md:p-3.5 w-full sm:max-w-[260px] shadow-[4px_4px_0_0_rgba(0,0,0,0.6)] text-right">
-        <p class="text-[9px] md:text-[11px] font-bold text-[#ffbe1a] border-b-2 border-[#ffbe1a]/30 pb-1 mb-1 md:pb-1.5 md:mb-1.5 tracking-wider pixel-font">CURRENT QUEST</p>
+        <p class="text-[9px] md:text-[11px] font-bold text-[#ffbe1a] border-b-2 border-[#ffbe1a]/30 pb-1 mb-1 md:pb-1.5 md:mb-1.5 tracking-wider pixel-font" data-fa="کوست فعلی" data-en="CURRENT QUEST">کوست فعلی</p>
         <p id="quest-text" class="text-xs md:text-sm leading-5 md:leading-6 font-bold text-gray-100">روی شوالیه ۵ بار کلیک کنید (0/5)</p>
       </div>
     </div>
@@ -208,23 +209,23 @@
         <a href="https://github.com/adlerzY" target="_blank" rel="noopener noreferrer" class="group flex items-center justify-between bg-[#1e2030] hover:bg-[#282b40] border-b-4 border-[#11121b] active:border-b-0 active:translate-y-1 p-3 transition-all shadow-[4px_4px_0_0_rgba(0,0,0,0.6)]">
           <span class="flex items-center gap-3">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18-6-6 6-6m6 0 6 6-6 6m-1-14-4 16"/></svg>
-            <span class="text-xs font-bold">پروژه‌ها و کدها در گیت‌هاب</span>
+            <span class="text-xs font-bold" data-fa="پروژه‌ها و کدها در گیت‌هاب" data-en="Projects and code on GitHub">پروژه‌ها و کدها در گیت‌هاب</span>
           </span>
           <span class="pixel-font text-[8px] text-[#ffbe1a] group-hover:-translate-x-1 transition-transform" aria-hidden="true">-></span>
         </a>
 
-        <div class="grid grid-cols-3 gap-2" aria-label="شبکه‌های اجتماعی">
+        <div class="grid grid-cols-3 gap-2" aria-label="شبکه‌های اجتماعی" data-aria-fa="شبکه‌های اجتماعی" data-aria-en="Social links">
           <a href="https://discord.com/users/381363952992387073" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center justify-center gap-1.5 min-w-0 bg-[#1e2030] hover:bg-[#282b40] border-b-4 border-[#11121b] active:border-b-0 active:translate-y-1 px-1 py-3 transition-all shadow-[4px_4px_0_0_rgba(0,0,0,0.6)]">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6c2-1 4-1.5 5-1.5l.5 1.5h3L14 4.5c1 0 3 .5 5 1.5 1.8 3.2 2.5 6.4 2 10-1.8 1.4-3.8 2.3-5.5 2.5l-1-2"/><path d="M9.5 16.5l-1 2C6.8 18.3 4.8 17.4 3 16c-.5-3.6.2-6.8 2-10M8 15c2.5 1.8 5.5 1.8 8 0"/><circle cx="9" cy="11.5" r=".8" fill="currentColor"/><circle cx="15" cy="11.5" r=".8" fill="currentColor"/></svg>
-            <span class="text-[11px] font-bold">دیسکورد</span>
+            <span class="text-[11px] font-bold" data-fa="دیسکورد" data-en="Discord">دیسکورد</span>
           </a>
           <a href="https://t.me/adlerzZZ" target="_blank" rel="noopener noreferrer" title="@adlerzZZ" class="flex flex-col items-center justify-center gap-1.5 min-w-0 bg-[#1e2030] hover:bg-[#282b40] border-b-4 border-[#11121b] active:border-b-0 active:translate-y-1 px-1 py-3 transition-all shadow-[4px_4px_0_0_rgba(0,0,0,0.6)]">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg>
-            <span class="text-[11px] font-bold">تلگرام</span>
+            <span class="text-[11px] font-bold" data-fa="تلگرام" data-en="Telegram">تلگرام</span>
           </a>
           <a href="https://www.instagram.com/adlerz.v/" target="_blank" rel="noopener noreferrer" title="@adlerz.v" class="flex flex-col items-center justify-center gap-1.5 min-w-0 bg-[#1e2030] hover:bg-[#282b40] border-b-4 border-[#11121b] active:border-b-0 active:translate-y-1 px-1 py-3 transition-all shadow-[4px_4px_0_0_rgba(0,0,0,0.6)]">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>
-            <span class="text-[11px] font-bold">اینستاگرام</span>
+            <span class="text-[11px] font-bold" data-fa="اینستاگرام" data-en="Instagram">اینستاگرام</span>
           </a>
         </div>
       </div>
@@ -235,7 +236,7 @@
   <div id="inventory-modal" dir="rtl" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-[#0d0e15] border-4 border-[#ffbe1a] p-6 max-w-sm w-full relative shadow-[8px_8px_0px_0px_rgba(0,0,0,0.8)] text-center fade-in-pixel">
       <button id="inv-close" class="absolute top-2 left-2 border-2 border-[#ffbe1a] bg-[#1e2030] text-[#ffbe1a] font-bold px-2 py-0.5 text-xs">✕</button>
-      <h3 class="text-sm font-bold text-[#ffbe1a] mb-4 pixel-font">INVENTORY</h3>
+      <h3 class="text-sm font-bold text-[#ffbe1a] mb-4 pixel-font" data-fa="کیف" data-en="INVENTORY">کیف</h3>
       <div id="inv-slots" class="grid grid-cols-4 gap-2 p-2 bg-[#05060b] border-2 border-gray-800 min-h-[120px]"></div>
     </div>
   </div>
@@ -252,13 +253,13 @@
           بزا ببینم این نامه عاشقانمو کجا گذاشتم
         </p>
         <div id="pc-choices" class="mt-4 pt-3 border-t-2 border-[#ffbe1a]/30 flex flex-col gap-2 items-center">
-          <p class="text-[10px] text-[#8a8a98] font-bold">می‌خوای یه چیز جالب ببینی<span dir="ltr" class="block mt-1">Wanna see a magic trick</span></p>
+          <p class="text-[10px] text-[#8a8a98] font-bold"><span data-fa="می‌خوای یه چیز جالب ببینی" data-en="Wanna see a magic trick">می‌خوای یه چیز جالب ببینی</span></p>
           <div class="flex gap-10 justify-center text-xs font-bold mt-1">
             <button type="button" data-choice="yes" class="cursor-pointer transition-all duration-150 py-0.5 px-2">YES</button>
             <button type="button" data-choice="no" class="cursor-pointer transition-all duration-150 py-0.5 px-2">NO</button>
           </div>
         </div>
-        <button type="button" data-story class="hidden mt-3 self-center border-2 border-[#ffbe1a]/50 bg-[#1e2030] hover:bg-[#282b40] active:translate-y-0.5 px-3 py-1.5 text-[#ffbe1a] text-[11px] font-bold transition-colors">یه داستان بگو 📜</button>
+        <button type="button" data-story class="hidden mt-3 self-center border-2 border-[#ffbe1a]/50 bg-[#1e2030] hover:bg-[#282b40] active:translate-y-0.5 px-3 py-1.5 text-[#ffbe1a] text-[11px] font-bold transition-colors" data-fa="یه داستان بگو 📜" data-en="Tell me a story 📜">یه داستان بگو 📜</button>
       </div>
 
       <div id="mobile-box" dir="rtl" class="flex xl:hidden flex-col bg-[#150d0d]/95 border-4 border-red-600 p-4 text-center relative shadow-[6px_6px_0px_0px_rgba(0,0,0,0.8)]">
@@ -271,13 +272,13 @@
           </p>
         </div>
         <div id="mobile-choices" class="mt-3 pt-3 border-t-2 border-red-600/30 flex flex-col gap-2 items-center">
-          <p id="mobile-choices-title" class="text-[10px] text-[#ff8080]/70 font-bold">می‌خوای یه چیز جالب ببینی<span dir="ltr" class="block mt-1">Wanna see a magic trick</span></p>
+          <p id="mobile-choices-title" class="text-[10px] text-[#ff8080]/70 font-bold"><span data-fa="می‌خوای یه چیز جالب ببینی" data-en="Wanna see a magic trick">می‌خوای یه چیز جالب ببینی</span></p>
           <div class="flex gap-10 justify-center text-xs font-bold mt-1">
             <button type="button" data-choice="yes" class="cursor-pointer transition-all duration-150 py-0.5 px-2">YES</button>
             <button type="button" data-choice="no" class="cursor-pointer transition-all duration-150 py-0.5 px-2">NO</button>
           </div>
         </div>
-        <button type="button" data-story class="hidden mt-3 self-center border-2 border-[#ffbe1a]/50 bg-[#1e2030] hover:bg-[#282b40] active:translate-y-0.5 px-3 py-1.5 text-[#ffbe1a] text-[11px] font-bold transition-colors">یه داستان بگو 📜</button>
+        <button type="button" data-story class="hidden mt-3 self-center border-2 border-[#ffbe1a]/50 bg-[#1e2030] hover:bg-[#282b40] active:translate-y-0.5 px-3 py-1.5 text-[#ffbe1a] text-[11px] font-bold transition-colors" data-fa="یه داستان بگو 📜" data-en="Tell me a story 📜">یه داستان بگو 📜</button>
       </div>
     </div>
 
@@ -295,14 +296,15 @@
       © 2026 ADLERZ // Forged in boredom
     </a>
     <div class="flex flex-wrap justify-center items-center gap-x-2 gap-y-1 text-[9px] font-bold">
-      <a href="https://github.com/adlerzY" target="_blank" rel="noopener noreferrer" class="text-[#5c5d70] hover:text-[#ffbe1a] transition-colors duration-150">گیت‌هاب</a>
+      <a href="https://github.com/adlerzY" target="_blank" rel="noopener noreferrer" class="text-[#5c5d70] hover:text-[#ffbe1a] transition-colors duration-150" data-fa="گیت‌هاب" data-en="GitHub">گیت‌هاب</a>
       <span class="text-[#3a3b48]" aria-hidden="true">-</span>
-      <a href="https://discord.com/users/381363952992387073" target="_blank" rel="noopener noreferrer" class="text-[#5c5d70] hover:text-[#ffbe1a] transition-colors duration-150">دیسکورد</a>
+      <a href="https://discord.com/users/381363952992387073" target="_blank" rel="noopener noreferrer" class="text-[#5c5d70] hover:text-[#ffbe1a] transition-colors duration-150" data-fa="دیسکورد" data-en="Discord">دیسکورد</a>
       <span class="text-[#3a3b48]" aria-hidden="true">-</span>
-      <a href="https://t.me/adlerzZZ" target="_blank" rel="noopener noreferrer" class="text-[#5c5d70] hover:text-[#ffbe1a] transition-colors duration-150">تلگرام</a>
+      <a href="https://t.me/adlerzZZ" target="_blank" rel="noopener noreferrer" class="text-[#5c5d70] hover:text-[#ffbe1a] transition-colors duration-150" data-fa="تلگرام" data-en="Telegram">تلگرام</a>
       <span class="text-[#3a3b48]" aria-hidden="true">-</span>
-      <a href="https://www.instagram.com/adlerz.v/" target="_blank" rel="noopener noreferrer" class="text-[#5c5d70] hover:text-[#ffbe1a] transition-colors duration-150">اینستاگرام</a>
+      <a href="https://www.instagram.com/adlerz.v/" target="_blank" rel="noopener noreferrer" class="text-[#5c5d70] hover:text-[#ffbe1a] transition-colors duration-150" data-fa="اینستاگرام" data-en="Instagram">اینستاگرام</a>
     </div>
+      <div dir="ltr" class="text-[8px] text-[#5c5d70]"><a class="hover:text-[#ffbe1a]" href="https://commons.wikimedia.org/wiki/File:Campfire_sound_ambience.ogg" target="_blank" rel="noopener noreferrer">Fire audio by Glaneur de sons</a> · <a class="hover:text-[#ffbe1a]" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a></div>
   </footer>
 
 </body>
