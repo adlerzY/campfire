@@ -1,12 +1,51 @@
-let isTypingInProgress = false;
 
-function typeEffect(element, text, speed, callback) {
-  if (element) {
-    element.innerHTML = text;
-    element.classList.remove("typing", "typing-red");
-  }
+let isTypingInProgress = false;
+let dialogTimer = null;
+let dialogGeneration = 0;
+
+function stopTypeEffect() {
+  clearTimeout(dialogTimer);
+  dialogTimer = null;
+  dialogGeneration++;
   isTypingInProgress = false;
-  if (callback) callback();
+  for (const el of [document.getElementById('pc-text'), document.getElementById('mobile-text')]) {
+    if (el) el.classList.remove('typing', 'typing-red');
+  }
+}
+
+function typeEffect(element, text, speed = 23, callback) {
+  stopTypeEffect();
+  const generation = dialogGeneration;
+  const targets = [document.getElementById('pc-text'), document.getElementById('mobile-text')].filter(Boolean);
+  const tokens = text.match(/<[^>]*>|[\s\S]/gu) || [];
+  const render = value => {
+    for (const el of targets) el.innerHTML = value;
+  };
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    render(text);
+    if (callback) callback();
+    return;
+  }
+  isTypingInProgress = true;
+  for (const el of targets) el.classList.add(el.id === 'mobile-text' && !/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ? 'typing-red' : 'typing');
+  let index = 0;
+  let value = '';
+  render(value);
+  function tick() {
+    if (generation !== dialogGeneration) return;
+    value += tokens[index++] || '';
+    while (index < tokens.length && tokens[index].startsWith('<')) value += tokens[index++];
+    render(value);
+    if (index < tokens.length) {
+      dialogTimer = setTimeout(tick, speed);
+    } else {
+      dialogTimer = null;
+      isTypingInProgress = false;
+      for (const el of targets) el.classList.remove('typing', 'typing-red');
+      if (callback) callback();
+    }
+  }
+  tick();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -227,11 +266,8 @@ document.addEventListener("DOMContentLoaded", () => {
   
   let selectedOption = 'yes'; 
   let selectionLocked = false;    
-  let isTypingActive = false;
   
-  const originalPcText = pcText.innerHTML.trim();
-  const originalMobileText = mobileText.innerHTML.trim();
-  const initialText = isLargeScreen ? originalPcText : originalMobileText;
+  const initialText = "من ادلرز هستم؛ وب می‌سازم، بازی می‌کنم و هر از گاهی هم همین‌جا کنار آتش می‌نشینم." ;
 
   const urlParams = new URLSearchParams(window.location.search);
   const refParam = urlParams.get('ref');
@@ -272,25 +308,42 @@ document.addEventListener("DOMContentLoaded", () => {
     return lastKnightQuip;
   }
 
+
   const letterFiles = [1, 2, 3, 4].map(n => 'knight-letter-0' + n + '.png');
   const drinkFile = 'knight-drink-sheet.png';
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let knightPhase = 'intro';
   let knightTimer = null;
+  let knightRaf = null;
   let knightAccepted = false;
   let knightCancelled = false;
+  let introStarted = false;
+  let storyReady = false;
 
-  function loadKnightAsset(src) {
-    return new Promise(resolve => {
-      const asset = new Image();
-      asset.onload = () => resolve(true);
-      asset.onerror = () => resolve(false);
-      asset.src = src;
-    });
+  const knightCanvas = knightImg ? knightImg.getContext('2d', {alpha: true}) : null;
+  if (knightCanvas) knightCanvas.imageSmoothingEnabled = false;
+
+  async function loadKnightAsset(src) {
+    const asset = new Image();
+    asset.src = src;
+    try {
+      await asset.decode();
+      return asset;
+    } catch {
+      return null;
+    }
   }
 
-  const lettersReady = Promise.all(letterFiles.map(loadKnightAsset)).then(results => results.every(Boolean));
-  const drinkReady = loadKnightAsset(drinkFile);
+  let letterImages = [];
+  let drinkImage = null;
+  const lettersReady = Promise.all(letterFiles.map(loadKnightAsset)).then(images => {
+    letterImages = images;
+    return images.every(Boolean);
+  });
+  const drinkReady = loadKnightAsset(drinkFile).then(image => {
+    drinkImage = image;
+    return Boolean(image);
+  });
 
   function knightState(phase, frame) {
     knightPhase = phase;
@@ -298,32 +351,44 @@ document.addEventListener("DOMContentLoaded", () => {
     knightImg.dataset.frame = String(frame);
   }
 
+  function drawKnight(image, sx = 0, sy = 0) {
+    if (!knightCanvas || !image) return;
+    knightCanvas.clearRect(0, 0, 296, 296);
+    knightCanvas.drawImage(image, sx, sy, 296, 296, 0, 0, 296, 296);
+    knightImg.style.backgroundImage = 'none';
+  }
+
   function letterFrame(index, phase) {
-    knightImg.style.backgroundImage = 'url("' + letterFiles[index] + '")';
-    knightImg.style.backgroundSize = '100% 100%';
-    knightImg.style.backgroundPosition = 'center';
+    drawKnight(letterImages[index]);
     knightState(phase, index + 1);
   }
 
   function drinkFrame(index, phase) {
-    knightImg.style.backgroundImage = 'url("' + drinkFile + '")';
-    knightImg.style.backgroundSize = '800% 400%';
-    knightImg.style.backgroundPosition = (index % 8 * 100 / 7) + '% ' + (Math.floor(index / 8) * 100 / 3) + '%';
+    drawKnight(drinkImage, index % 8 * 296, Math.floor(index / 8) * 296);
     knightState(phase, index + 1);
   }
 
-  function playKnightFrames(frames, render, phase, complete, index = 0) {
+  function playKnightFrames(frames, render, phase, complete) {
     if (knightCancelled) return;
-    const frame = frames[index];
-    render(frame[0], phase);
-    knightTimer = setTimeout(() => {
-      if (index + 1 < frames.length) {
-        playKnightFrames(frames, render, phase, complete, index + 1);
-      } else {
-        knightTimer = null;
-        complete();
+    cancelAnimationFrame(knightRaf);
+    let index = 0;
+    let shownAt = performance.now();
+    render(frames[0][0], phase);
+    function next(now) {
+      if (knightCancelled) return;
+      if (now - shownAt >= frames[index][1]) {
+        index++;
+        if (index === frames.length) {
+          knightRaf = null;
+          complete();
+          return;
+        }
+        shownAt = now;
+        render(frames[index][0], phase);
       }
-    }, frame[1]);
+      knightRaf = requestAnimationFrame(next);
+    }
+    knightRaf = requestAnimationFrame(next);
   }
 
   async function startDrinking() {
@@ -336,70 +401,108 @@ document.addEventListener("DOMContentLoaded", () => {
     const frames = Array.from({length: 32}, (_, i) => [i, i === 11 ? 200 : i === 31 ? 1000 : 100]);
     playKnightFrames(frames, drinkFrame, 'drinking', () => {
       drinkFrame(0, 'idle');
-      const delay = 1000 + Math.floor(Math.random() * 9000);
-      knightTimer = setTimeout(startDrinking, delay);
+      knightTimer = setTimeout(startDrinking, 1000 + Math.floor(Math.random() * 9000));
     });
+  }
+
+  function afterAcceptance() {
+    if (storyReady) return;
+    storyReady = true;
+    typeEffect(activeText, "خوبه، نامه هم رفت سر جاش.<br>بشین، هنوز تا صبح وقت داریم.", 23);
+    for (const button of document.querySelectorAll('[data-story]')) button.classList.remove('hidden');
   }
 
   function stowLetter() {
     if (!knightImg || !knightAccepted || knightCancelled || knightPhase !== 'letter-held') return;
     const finished = () => {
       letterFrame(0, 'idle');
+      afterAcceptance();
       startDrinking();
     };
-    if (reducedMotion.matches) {
-      finished();
-    } else {
-      playKnightFrames([[3, 80], [2, 100], [1, 100], [0, 100]], letterFrame, 'letter-stow', finished);
-    }
+    if (reducedMotion.matches) finished();
+    else playKnightFrames([[3, 90], [2, 110], [1, 110], [0, 110]], letterFrame, 'letter-stow', finished);
   }
 
   async function beginKnightScene() {
-    if (!knightImg) return;
-    letterFrame(0, 'intro');
+    if (!knightImg || introStarted || knightCancelled) return;
+    introStarted = true;
+    knightState('intro', 1);
     const available = await lettersReady;
     if (knightCancelled) return;
     if (!available) {
       knightState('idle', 1);
-      if (knightAccepted) startDrinking();
+      if (knightAccepted) { afterAcceptance(); startDrinking(); }
+      else typeEffect(activeText, "خب...<br>" + finalInitialText, 23);
       return;
     }
     const hold = () => {
       letterFrame(3, 'letter-held');
       if (knightAccepted) stowLetter();
+      else typeEffect(activeText, "خب...<br>" + finalInitialText, 23);
     };
-    if (reducedMotion.matches) {
-      hold();
-    } else {
-      playKnightFrames([[0, 360], [1, 280], [2, 280], [3, 280]], letterFrame, 'letter-reveal', hold);
-    }
+    if (reducedMotion.matches) hold();
+    else playKnightFrames([[0, 120], [1, 150], [2, 150], [3, 130]], letterFrame, 'letter-reveal', hold);
   }
 
   function acceptKnightScene() {
     knightAccepted = true;
+    if (!introStarted) beginKnightScene();
     if (knightPhase === 'letter-held') stowLetter();
-    if (knightPhase === 'idle') startDrinking();
+    if (knightPhase === 'idle') { afterAcceptance(); startDrinking(); }
   }
 
   function cancelKnightScene() {
     knightCancelled = true;
     clearTimeout(knightTimer);
+    cancelAnimationFrame(knightRaf);
     knightTimer = null;
+    knightRaf = null;
   }
 
-  typeEffect(activeText, finalInitialText);
+  const campfireTales = [
+  "یه شوالیه برای دختر مورد علاقه‌اش نامه نوشت.<br>کوکی نامه را خورد. شوالیه همان شب به شعر روی آورد.",
+  "پادشاه گفت: سرزمینم در خطر است.<br>گفتم: لطفاً یه اسکرین‌شات از ارورش بفرستید.",
+  "عاشق شدم و نامه نوشتم، چه شبی!<br>کوکی نامه را خورد؛ عجب بی‌ادبی.",
+  "اژدها حمله کرد. شمشیر کشیدم.<br>گفت فقط اومدم رمز وای‌فای رو بپرسم.",
+  "یک هندونه به کمپ رسید و درخواست پناهندگی کرد.<br>گفتم بفرما. شام همون شب خیلی خوب بود.",
+  "رفتم که جهان را کنم آباد<br>ویندوز گفت آپدیت؛ همه‌اش رفت به باد.",
+  "جادوگری با طلسمی یک باگ را پاک کرد.<br>فردا صبح، سه باگ دیگر جلوی در خانه‌اش ایستاده بودند.",
+  "یک بادمجون گفت: روزی پادشاه خواهم شد.<br>سه ساعت بعد، با کشک دیده شد.",
+  "در تاریکی شب، صدایی شنیدم.<br>کوکی بود که با سپر من داشت برای خودش سینی می‌ساخت.",
+  "زره بر تن و شمشیر در دست<br>ولی باز رمز عبور از یادم رفت.",
+  "روزی برای شکار غول رفتم. غول گفت من فریلنس کار می‌کنم.<br>نشستیم درباره پرداخت‌های عقب‌افتاده حرف زدیم.",
+  "گفتند نیمه گمشده‌ات را پیدا کن.<br>بعد از سال‌ها فهمیدم نیمه دیگر ساندویچم دست کوکی بوده.",
+  "ماه زیبا بود، آتش روشن، هوا دل‌انگیز.<br>تا اینکه اینترنت قطع شد.",
+  "یک موز از من پرسید هدف زندگی چیست؟<br>گفتم فعلاً بیا از این پوست عبور کنیم.",
+  "شوالیه‌ای شب تا صبح جنگید، پیروز شد و به خانه برگشت.<br>گربه‌اش گفت: چرا دیر کردی؟",
+  "برو ای دل که جهان پیچیده است<br>قابلمه خالی‌ست و کوکی سیرِ سیر نشسته است."
+];
+  let remainingTales = [...campfireTales];
+  let lastTale = "";
+  function nextTale() {
+    if (!remainingTales.length) remainingTales = campfireTales.filter(tale => tale !== lastTale);
+    const index = Math.floor(Math.random() * remainingTales.length);
+    lastTale = remainingTales.splice(index, 1)[0];
+    return lastTale;
+  }
+
+  for (const button of document.querySelectorAll('[data-story]')) {
+    button.addEventListener('click', () => {
+      if (!storyReady) return;
+      typeEffect(activeText, nextTale(), 21);
+    });
+  }
+
   showChoices();
-  beginKnightScene();
+  typeEffect(activeText, "بزا ببینم این نامه عاشقانمو کجا گذاشتم...", 23, beginKnightScene);
 
   function handleResize() {
     const nextLarge = window.innerWidth >= 1280;
     if (nextLarge === isLargeScreen) return;
-    const previousText = activeText.innerHTML;
     activeChoicesContainer.classList.add("hidden");
     isLargeScreen = nextLarge;
     activeText = isLargeScreen ? pcText : mobileText;
     activeChoicesContainer = isLargeScreen ? pcChoices : mobileChoices;
-    typeEffect(activeText, previousText);
     if (!selectionLocked) showChoices();
     else activeChoicesContainer.classList.add("hidden");
   }
@@ -440,12 +543,11 @@ document.addEventListener("DOMContentLoaded", () => {
       startEmberSpawning();
       for(let i=0; i<15; i++) { setTimeout(createEmber, i * 30); }
       
-      if (selectionLocked && !isTypingActive && !isTypingInProgress) {
+      if (storyReady && !isTypingInProgress) {
         showFloatingBubble("هومم... گرم‌تر شد.", false);
         if (Math.random() > 0.5) {
-          isTypingActive = true;
           const fireThanks = "ممنون مسافر! هیزم خوبی بود. حالا بیا باز هم کنار آتش استراحت کن.";
-          typeEffect(activeText, fireThanks, 30, () => { isTypingActive = false; });
+          typeEffect(activeText, fireThanks, 30);
         }
       }
       setTimeout(() => {
@@ -502,15 +604,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (selectedOption === 'yes') {
       linksArea.classList.remove('hidden');
+      stopTypeEffect();
       acceptKnightScene();
-      const resultText = "انتخاب خوبی بود. پروژه‌ها در گیت‌هاب قرار دارند؛ راه‌های ارتباطی هم همین‌جا هستند.";
-      if (isRealMobile) {
-        activeText.classList.remove('typing-red');
-        activeText.classList.add('typing');
-      }
-      typeEffect(activeText, resultText, 35);
     } else {
       linksArea.classList.add('hidden');
+      stopTypeEffect();
       cancelKnightScene();
       triggerYouDiedScreen();
     }
@@ -548,9 +646,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  function showFloatingBubble(message, isWarning = false) {
-    if (!knightContainer) return;
-    const existingBubbles = knightContainer.querySelectorAll('.pixel-pop-bubble');
+  function showFloatingBubble(message, isWarning = false, anchor = knightContainer) {
+    if (!anchor) return;
+    const existingBubbles = anchor.querySelectorAll('.pixel-pop-bubble');
     existingBubbles.forEach(b => b.remove());
 
     const bubble = document.createElement('div');
@@ -563,28 +661,94 @@ document.addEventListener("DOMContentLoaded", () => {
       <span class="text-[10px] font-bold leading-5 ${textColor}">${message}</span>
       <div class="absolute -bottom-[6px] left-1/2 -translate-x-1/2 w-2 h-2 ${bgColor} border-b-2 border-r-2 ${borderColor} rotate-45"></div>
     `;
-    knightContainer.appendChild(bubble);
+    anchor.appendChild(bubble);
     bubble.addEventListener('animationend', () => { bubble.remove(); });
+    setTimeout(() => bubble.remove(), 3000);
   }
+
+
+  const cokiReplies = [
+    "آره، با اون بازی کن، با این بازی نکن.",
+    "کوکی، اونو بذار زمین! با اون بازی نکن.",
+    "کوکی بیا، مسافر برامون موز آورده.",
+    "کوکی، این مسافره، شام نیست.",
+    "کوکی، شمشیرتو بده ببینم چی تو دهنته.",
+    "تو با کوکی حرف بزن، من گوش می‌دم."
+  ];
+  const idleReplies = [
+    "کوکی نگا... داره نگامون می‌کنه، کاری نمی‌کنه.",
+    "الو؟ داش؟",
+    "هستی؟",
+    "یووووووووووووووووووووو؟",
+    "کوکی، فکر کنم مسافر خوابش برده.",
+    "مسافر؟ این سکوت داره مشکوک می‌شه."
+  ];
+  const returnReplies = [
+    "کجا رفته بودی؟",
+    "دا؟ زنده شدی؟ چایی بیارم؟",
+    "بالاخره برگشتی؟ چایی سرد شد.",
+    "اِ! سلام دوباره. کوکی داشت نگران می‌شد."
+  ];
+  const lastReplies = new Map();
+  function pickReply(lines) {
+    const options = lines.filter(line => line !== lastReplies.get(lines));
+    const chosen = options[Math.floor(Math.random() * options.length)];
+    lastReplies.set(lines, chosen);
+    return chosen;
+  }
+
+  let idleTimer = null;
+  let wasIdle = false;
+  let lastReturn = -Infinity;
+  let lastBarkCount = 0;
+
+  function scheduleIdle(delay = 18000) {
+    clearTimeout(idleTimer);
+    if (knightCancelled || document.hidden) return;
+    idleTimer = setTimeout(() => {
+      if (knightCancelled || document.hidden) return;
+      if (isTypingInProgress || knightPhase === 'intro' || knightPhase === 'letter-reveal' || knightPhase === 'letter-stow') {
+        scheduleIdle(5000);
+        return;
+      }
+      wasIdle = true;
+      showFloatingBubble(pickReply(idleReplies), false);
+      scheduleIdle(18000 + Math.floor(Math.random() * 15000));
+    }, delay);
+  }
+
+  function recordInteraction() {
+    if (knightCancelled) return;
+    if (wasIdle) {
+      wasIdle = false;
+      lastReturn = performance.now();
+      showFloatingBubble(pickReply(returnReplies), false);
+    }
+    scheduleIdle();
+  }
+
+  document.addEventListener('pointerdown', recordInteraction, {capture: true, passive: true});
+  document.addEventListener('keydown', event => { if (!event.repeat) recordInteraction(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearTimeout(idleTimer);
+    else scheduleIdle();
+  });
+  scheduleIdle();
+
 
   if (cokiImg) {
     cokiImg.addEventListener('click', (e) => {
       e.stopPropagation();
-      progressQuest('coki');
+      const questCompleted = progressQuest('coki');
       cokiImg.classList.remove('hit-shake-coki');
       void cokiImg.offsetWidth;
       cokiImg.classList.add('hit-shake-coki');
-      
-      if (isTypingInProgress) return;
-      
-      isTypingActive = true;
-      let cokiResponse = "اسمش کوکیه. هی کوکی با اون بازی نکن!";
-      if (Math.random() > 0.6) {
-        cokiResponse = "کوکی شمشیر رو ول کن الان به بادمون میدی!";
+      const counts = [1, 2, 3, 4, 5].filter(n => n !== lastBarkCount);
+      lastBarkCount = counts[Math.floor(Math.random() * counts.length)];
+      showFloatingBubble(Array(lastBarkCount).fill("هاپ!").join(" "), false, cokiImg.parentElement);
+      if (!questCompleted && performance.now() - lastReturn > 1000) {
+        showFloatingBubble(pickReply(cokiReplies), false);
       }
-      typeEffect(activeText, cokiResponse, 30, () => {
-        isTypingActive = false;
-      });
     });
   }
 
@@ -595,7 +759,7 @@ document.addEventListener("DOMContentLoaded", () => {
       knightImg.classList.remove('hit-shake');
       void knightImg.offsetWidth;
       knightImg.classList.add('hit-shake');
-      if (!questCompleted) showFloatingBubble(nextKnightQuip(), false);
+      if (!questCompleted && performance.now() - lastReturn > 1000) showFloatingBubble(nextKnightQuip(), false);
     });
 
   }
