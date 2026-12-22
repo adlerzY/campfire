@@ -202,64 +202,35 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   if (soundToggle && bgAudio && soundIcon) {
-    const music = document.getElementById('personal-music');
-    const input = document.getElementById('music-file');
-    const select = document.getElementById('music-select');
-    let url = null, ctx = null, source = null;
-    const update = () => {
-      const playing = wantsFireSound && (!bgAudio.paused || !music.paused);
+    function updateFireControl() {
+      const playing = wantsFireSound && !bgAudio.paused;
       soundToggle.setAttribute('aria-pressed', String(playing));
-      soundIcon.textContent = playing ? String.fromCodePoint(128266) : String.fromCodePoint(128263);
-    };
-    function prepareMusic() {
-      music.volume = 0.045;
-      try {
-        const Context = window.AudioContext || window.webkitAudioContext;
-        if (!Context) return;
-        if (!ctx) ctx = new Context();
-        if (!source) {
-          source = ctx.createMediaElementSource(music);
-          const gain = ctx.createGain();
-          gain.gain.value = 0.045;
-          source.connect(gain);
-          gain.connect(ctx.destination);
-        }
-        music.volume = 1;
-        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      } catch {}
+      soundIcon.textContent = String.fromCodePoint(playing ? 128266 : 128263);
     }
-    async function playSound() {
-      bgAudio.volume = 0.45;
-      if (url) prepareMusic();
-      await Promise.allSettled([bgAudio.play(), ...(url ? [music.play()] : [])]);
-      if (!wantsFireSound) { bgAudio.pause(); music.pause(); }
-      else if (bgAudio.paused && music.paused) wantsFireSound = false;
-      update();
-    }
-    for (const audio of [bgAudio, music]) {
-      for (const event of ['playing','pause','error']) audio.addEventListener(event, update);
-    }
-    select.addEventListener('click', () => input.click());
-    input.addEventListener('change', () => {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      music.pause();
-      if (url) URL.revokeObjectURL(url);
-      url = URL.createObjectURL(file);
-      music.src = url;
-      select.title = file.name;
-      select.setAttribute('aria-label', 'انتخاب موسیقی شخصی: ' + file.name);
-      wantsFireSound = true;
-      void playSound();
-      input.value = '';
+
+    bgAudio.addEventListener('playing', updateFireControl);
+    bgAudio.addEventListener('pause', updateFireControl);
+    bgAudio.addEventListener('error', () => {
+      wantsFireSound = false;
+      updateFireControl();
     });
-    window.addEventListener('pagehide', event => {
-      if (!event.persisted && url) URL.revokeObjectURL(url);
-    });
-    soundToggle.addEventListener('click', () => {
+
+    soundToggle.addEventListener('click', async () => {
       wantsFireSound = !wantsFireSound;
-      if (wantsFireSound) void playSound();
-      else { bgAudio.pause(); music.pause(); update(); }
+      if (!wantsFireSound) {
+        bgAudio.pause();
+        updateFireControl();
+        return;
+      }
+      bgAudio.volume = 0.45;
+      try {
+        await bgAudio.play();
+        if (!wantsFireSound) bgAudio.pause();
+      } catch {
+        wantsFireSound = false;
+        bgAudio.pause();
+      }
+      updateFireControl();
     });
   }
 

@@ -13,7 +13,7 @@
   <link rel="icon" href="knight_2.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preload" as="image" href="knight-letter-01.png">
-  <script src="script.js?v=knight-10" defer></script>
+  <script src="script.js?v=knight-11" defer></script>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
   <style>
     html, body {
@@ -152,9 +152,8 @@
 </head>
 <body class="bg-[#05060b] text-[#e0e0e6] h-[100dvh] md:h-screen flex flex-col justify-between p-4 md:p-6 relative overflow-hidden select-none">
 
-  <audio id="bg-audio" loop preload="none" src="campfire-fire-loop.wav?v=2"></audio>
-  <audio id="personal-music" loop preload="none"></audio>
-  <input id="music-file" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>
+  <audio id="bg-audio" loop preload="none" src="campfire-fire-loop.wav?v=3"></audio>
+
 
   <div id="you-died-screen" dir="ltr" class="fixed inset-0 bg-black/95 opacity-0 pointer-events-none z-50 flex flex-col items-center justify-center transition-opacity duration-1000">
     <h2 id="you-died-title" class="text-red-700 font-bold text-3xl md:text-6xl pixel-font drop-shadow-[0_0_15px_rgba(200,0,0,0.9)] text-center px-4">YOU FAILED</h2>
@@ -182,7 +181,7 @@
         <button id="sound-toggle" type="button" aria-label="صدای آتش" aria-pressed="false" title="صدای آتش" class="bg-[#1e2030] hover:bg-[#282b40] border-4 border-[#ffbe1a] active:translate-y-0.5 p-2 md:p-3.5 flex items-center justify-center shadow-[4px_4px_0_0_rgba(0,0,0,0.6)]">
           <span id="sound-icon" class="text-xl md:text-2xl">🔇</span>
         </button>
-        <button id="music-select" type="button" aria-label="انتخاب موسیقی شخصی" title="انتخاب موسیقی شخصی" class="bg-[#1e2030] hover:bg-[#282b40] border-4 border-[#ffbe1a] active:translate-y-0.5 p-2 md:p-3.5 flex items-center justify-center shadow-[4px_4px_0_0_rgba(0,0,0,0.6)]"><span class="text-xl md:text-2xl" aria-hidden="true">&#127925;</span></button>
+
           <button id="bag-toggle" class="bg-[#1e2030] hover:bg-[#282b40] border-4 border-[#ffbe1a] active:translate-y-0.5 p-2 md:p-3.5 flex items-center justify-center shadow-[4px_4px_0_0_rgba(0,0,0,0.6)] relative">
           <span class="text-xl md:text-2xl">🎒</span>
           <span id="inv-count" class="absolute -bottom-1.5 -right-1.5 bg-red-600 text-white text-[10px] pixel-font px-1.5 py-0.5 font-bold rounded border border-white hidden">0</span>

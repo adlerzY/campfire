@@ -26,4 +26,4 @@ Feel free to take a look around.
 
 - [Fire Crackle](https://commons.wikimedia.org/wiki/File:Fire_Crackle.wav) by Dma62 — CC0 1.0; filtered, level-adjusted and looped for Campfire.
 
-The speaker toggles the fire and local music. The music-note button selects a personal audio file; it stays on your device and is never uploaded.
+The speaker toggles the fire ambience.
