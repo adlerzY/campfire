@@ -13,7 +13,12 @@ function stopTypeEffect() {
   }
 }
 
+function cleanDialogue(text) {
+  return String(text).split(/(<[^>]*>)/gu).map(part => part.startsWith('<') ? part : part.replace(/[.,،؛;:!?؟…«»“”"‘’()\[\]]+/gu, '').replace(/[ \t]{2,}/g, ' ')).join('');
+}
+
 function typeEffect(element, text, speed = 23, callback) {
+  text = cleanDialogue(text);
   stopTypeEffect();
   const generation = dialogGeneration;
   const targets = [document.getElementById('pc-text'), document.getElementById('mobile-text')].filter(Boolean);
@@ -686,7 +691,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     bubble.className = `pixel-pop-bubble absolute left-1/2 -top-12 z-50 pointer-events-none flex flex-col items-center justify-center px-4 py-2 border-2 ${borderColor} ${bgColor} shadow-[4px_4px_0px_0px_rgba(0,0,0,0.8)] min-w-[160px] max-w-[220px] text-center`;
     bubble.innerHTML = `
-      <span class="text-[10px] font-bold leading-5 ${textColor}">${message}</span>
+      <span class="text-[10px] font-bold leading-5 ${textColor}">${cleanDialogue(message)}</span>
       <div class="absolute -bottom-[6px] left-1/2 -translate-x-1/2 w-2 h-2 ${bgColor} border-b-2 border-r-2 ${borderColor} rotate-45"></div>
     `;
     anchor.appendChild(bubble);
@@ -770,7 +775,7 @@ document.addEventListener("DOMContentLoaded", () => {
     anchor.querySelectorAll('.coki-bark').forEach(bubble => bubble.remove());
     const bubble = document.createElement('div');
     bubble.className = 'coki-bark';
-    bubble.textContent = Array(count).fill("هاپ!").join(" ");
+    bubble.textContent = Array(count).fill("هاپ").join(" ");
     anchor.appendChild(bubble);
     bubble.addEventListener('animationend', () => bubble.remove(), {once: true});
     setTimeout(() => bubble.remove(), 2500);
