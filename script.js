@@ -256,7 +256,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function updateFireControl() {
       soundToggle.setAttribute('aria-pressed', String(wantsFireSound));
       soundIcon.textContent = String.fromCodePoint(wantsFireSound ? 128266 : 128263);
-      soundToggle.title = wantsFireSound ? tr('خاموش کردن صدای آتش','Mute campfire') : tr('روشن کردن صدای آتش','Play campfire');
+      soundToggle.title = wantsFireSound && bgAudio.paused ? tr('پخش صدای آتش','Start campfire sound') : wantsFireSound ? tr('خاموش کردن صدای آتش','Mute campfire') : tr('روشن کردن صدای آتش','Play campfire');
       soundToggle.setAttribute('aria-label', soundToggle.title);
     }
 
@@ -286,7 +286,9 @@ document.addEventListener("DOMContentLoaded", () => {
       if (wantsFireSound && bgAudio.paused) void startFireSound();
     }
 
-    document.addEventListener('click', resumeFireOnGesture, { capture: true, passive: true });
+    for (const event of ['pointerdown', 'pointerup', 'touchend', 'click']) {
+      document.addEventListener(event, resumeFireOnGesture, { capture: true, passive: true });
+    }
     document.addEventListener('keydown', resumeFireOnGesture, { capture: true });
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && wantsFireSound) void startFireSound();
@@ -296,7 +298,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     soundToggle.addEventListener('click', () => {
-      if (wantsFireSound) {
+      if (wantsFireSound && !bgAudio.paused) {
         wantsFireSound = false;
         ++playSequence;
         saveSoundPreference(false);
