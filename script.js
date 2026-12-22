@@ -352,7 +352,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (reducedMotion.matches) {
       hold();
     } else {
-      playKnightFrames([[0, 120], [1, 120], [2, 120], [3, 120]], letterFrame, 'letter-reveal', hold);
+      playKnightFrames([[0, 360], [1, 280], [2, 280], [3, 280]], letterFrame, 'letter-reveal', hold);
     }
   }
 
