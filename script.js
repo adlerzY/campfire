@@ -31,9 +31,6 @@ function typeEffect(element, text, speed = 40, callback) {
   type();
 }
 
-// Restarts a GIF's animation from frame 1 without hitting the network again.
-// Setting the same src back doesn't restart most GIFs, so we briefly clear it
-// and force a reflow before restoring it - the browser serves it from cache.
 function restartGifAnimation(imgEl, src) {
   if (!imgEl) return;
   imgEl.src = '';
@@ -47,7 +44,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const pcChoices = document.getElementById('pc-choices');
   const mobileChoices = document.getElementById('mobile-choices');
   const linksArea = document.getElementById('links-area');
-  const buttonsWrapper = document.getElementById('buttons-wrapper');
   const mobileBox = document.getElementById('mobile-box');
   const mobileEmoji = document.getElementById('mobile-emoji');
   const mobileChoicesTitle = document.getElementById('mobile-choices-title');
@@ -66,11 +62,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const inventoryModal = document.getElementById('inventory-modal');
   const invClose = document.getElementById('inv-close');
   const invSlots = document.getElementById('inv-slots');
-
-  const donateTrigger = document.getElementById('donate-trigger');
-  const donateModal = document.getElementById('donate-modal');
-  const donateClose = document.getElementById('donate-close');
-  const footerDonateTrigger = document.getElementById('footer-donate-trigger');
 
   const questText = document.getElementById('quest-text');
 
@@ -196,22 +187,6 @@ document.addEventListener("DOMContentLoaded", () => {
     inventoryModal.classList.add('hidden');
   });
 
-  donateTrigger.addEventListener('click', () => {
-    buttonsWrapper.classList.add('hidden');
-    donateModal.classList.remove('hidden');
-  });
-
-  if (footerDonateTrigger) {
-    footerDonateTrigger.addEventListener('click', () => {
-      donateModal.classList.remove('hidden');
-    });
-  }
-
-  donateClose.addEventListener('click', () => {
-    donateModal.classList.add('hidden');
-    buttonsWrapper.classList.remove('hidden');
-  });
-
   if (soundToggle) {
     soundToggle.addEventListener('click', () => {
       if (!bgAudio) return;
@@ -221,8 +196,6 @@ document.addEventListener("DOMContentLoaded", () => {
       } else {
         bgAudio.volume = 0.4;
         bgAudio.play().catch(() => {
-          // Autoplay-with-sound can still be blocked by some browsers even on a click;
-          // fail silently instead of throwing in the console.
         });
         soundIcon.textContent = "🔊";
       }
@@ -230,7 +203,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Secret: click the ADLERZ title 5 times to find a hidden item.
   if (siteTitle) {
     let titleClickCount = 0;
     siteTitle.addEventListener('click', () => {
@@ -286,13 +258,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const originalMobileText = mobileText.innerHTML.trim();
   const initialText = isLargeScreen ? originalPcText : originalMobileText;
 
-  // ?ref=<project-slug> lets other projects link here with a bit of context,
-  // e.g. adlerz.dev?ref=weather-app -> a personalized opening line.
   const urlParams = new URLSearchParams(window.location.search);
   const refParam = urlParams.get('ref');
 
   const knownRefs = {
-    // add slugs here as new projects link back, e.g. 'weather-app': 'وذر اپ'
   };
 
   function getRefGreeting(ref) {
@@ -336,9 +305,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }, 300);
 
-  // Keep activeText / activeChoicesContainer in sync with the pc/mobile box
-  // that's actually visible after the viewport crosses the 1280px breakpoint
-  // (same threshold Tailwind's `xl:` uses to swap pc-box/mobile-box).
   function handleResize() {
     const newIsLargeScreen = window.innerWidth >= 1280;
     if (newIsLargeScreen === isLargeScreen) return;
@@ -355,7 +321,6 @@ document.addEventListener("DOMContentLoaded", () => {
     activeChoicesContainer = isLargeScreen ? pcChoices : mobileChoices;
 
     if (!isLargeScreen && !wasLocked && !isTypingInProgress) {
-      // Shrinking mid-story: this is the "caught you resizing" reaction.
       isTypingActive = true;
       activeText.classList.remove('typing');
       activeText.classList.add('typing-red');
@@ -365,7 +330,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (choicesWereVisible) showChoices();
       });
     } else {
-      // Growing back, or already locked/typing: just carry the current text over.
       activeText.innerHTML = previousActiveText.innerHTML;
       activeText.classList.remove('typing', 'typing-red');
       activeText.classList.add(activeText.id === 'mobile-text' ? 'typing-red' : 'typing');
@@ -472,7 +436,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (selectedOption === 'yes') {
       linksArea.classList.remove('hidden');
       let resultText = (isLargeScreen || isRealMobile) 
-        ? "انتخاب هوشمندانه‌ای بود مسافر... راستی، اگه مایل بودی می‌تونی از دکمه جدید منو مهمون کنی! ☕" 
+        ? "انتخاب هوشمندانه‌ای بود مسافر... پروژه‌هام توی گیت‌هابه، از همینجا هم می‌تونی باهام در ارتباط باشی. 🔥"
         : "دس خوش مسافر! دکمه مهمون کردن هم باز شد، صفا دادی.";
       if (isRealMobile) {
         activeText.classList.remove('typing-red');
