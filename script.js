@@ -1,41 +1,12 @@
 let isTypingInProgress = false;
 
-function typeEffect(element, text, speed = 40, callback) {
-  if (!element) return;
-  
-  isTypingInProgress = true;
-  
-  element.innerHTML = "";
-  const isRed = element.classList.contains('typing-red') || element.id === 'mobile-text';
-  element.classList.add(isRed ? 'typing-red' : 'typing');
-  
-  let index = 0;
-  function type() {
-    if (text.charAt(index) === '<') {
-      index = text.indexOf('>', index) + 1;
-    } else {
-      index++;
-    }
-    element.innerHTML = text.substring(0, index);
-
-    if (index < text.length) {
-      setTimeout(type, speed);
-    } else {
-      element.classList.remove('typing', 'typing-red');
-      
-      isTypingInProgress = false;
-      
-      if (callback) callback();
-    }
+function typeEffect(element, text, speed, callback) {
+  if (element) {
+    element.innerHTML = text;
+    element.classList.remove("typing", "typing-red");
   }
-  type();
-}
-
-function restartGifAnimation(imgEl, src) {
-  if (!imgEl) return;
-  imgEl.src = '';
-  void imgEl.offsetWidth;
-  imgEl.src = src;
+  isTypingInProgress = false;
+  if (callback) callback();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -48,7 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const mobileEmoji = document.getElementById('mobile-emoji');
   const mobileChoicesTitle = document.getElementById('mobile-choices-title');
   
-  const knightImg = document.querySelector('img[alt="Sitting Knight"]');
+  const knightImg = document.getElementById("knight-sprite");
   const knightContainer = knightImg ? knightImg.parentElement : null;
   const fireContainer = document.getElementById('fire-container');
   const cokiImg = document.getElementById('coki-img');
@@ -90,31 +61,31 @@ document.addEventListener("DOMContentLoaded", () => {
     "تاج پیکسلی": "👑"
   };
 
+
   function saveGameState() {
-    const gameState = {
-      inventory: inventory,
-      currentQuest: currentQuest
-    };
-    localStorage.setItem('adlerz_game_state', JSON.stringify(gameState));
+    try {
+      localStorage.setItem('adlerz_game_state', JSON.stringify({inventory, currentQuest}));
+    } catch {}
   }
 
   function loadGameState() {
-    const saved = localStorage.getItem('adlerz_game_state');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        inventory = parsed.inventory || [];
-        currentQuest = parsed.currentQuest || null;
-      } catch (e) {
-        inventory = [];
-        currentQuest = null;
+    try {
+      const saved = localStorage.getItem('adlerz_game_state');
+      const parsed = saved ? JSON.parse(saved) : null;
+      if (parsed && typeof parsed === 'object') {
+        inventory = Array.isArray(parsed.inventory) ? parsed.inventory.filter(item => typeof item === 'string').slice(0, 8) : [];
+        const stored = parsed.currentQuest;
+        const base = stored && questPool.find(quest => quest.id === stored.id);
+        if (base && Number.isInteger(stored.current) && stored.current >= 0 && stored.current < base.required) {
+          currentQuest = {...base, current: stored.current};
+        }
       }
+    } catch {
+      inventory = [];
+      currentQuest = null;
     }
-    if (!currentQuest) {
-      initRandomQuest();
-    } else {
-      updateQuestUI();
-    }
+    if (!currentQuest) initRandomQuest();
+    else updateQuestUI();
     updateInventoryUI();
   }
 
@@ -180,6 +151,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  loadGameState();
+
   bagToggle.addEventListener('click', () => {
     inventoryModal.classList.remove('hidden');
   });
@@ -219,7 +192,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (isRealMobile && mobileText) {
-    mobileText.innerHTML = "مسافر خسته، کنار آتش من بنشین... 🔥<br>من <span class='text-[#ffbe1a]'>ادرز</span> هستم. توسعه‌دهنده وب، گیمر و جادوگر دنیای کدها.";
+    mobileText.innerHTML = pcText.innerHTML;
     mobileText.classList.remove('typing-red');
     mobileText.classList.add('typing');
     if (mobileEmoji) {
@@ -252,7 +225,7 @@ document.addEventListener("DOMContentLoaded", () => {
   
   let selectedOption = 'yes'; 
   let selectionLocked = false;    
-  let isTypingActive = true;      
+  let isTypingActive = false;
   
   const originalPcText = pcText.innerHTML.trim();
   const originalMobileText = mobileText.innerHTML.trim();
@@ -275,66 +248,141 @@ document.addEventListener("DOMContentLoaded", () => {
   const refGreeting = getRefGreeting(refParam);
   const finalInitialText = refGreeting ? refGreeting + initialText : initialText;
 
-  const lockedRandomMessages = [
-    "انگول نکن",
-    "بشین بچه",
-    "نکن بچه",
-    "کرم نریز ",
-    "کرم دست؟",
-    "دست بی قرار?"
-  ];
+  const lockedRandomMessages = ["کمی آرام‌تر.", "آتش هنوز روشن است.", "همه چیز قرار نیست یک‌باره اتفاق بیفتد."];
 
-  const oracleMessages = [
-    "فراموش نکن مسافر، حتی تاریک‌ترین شب‌ها هم با طلوع خورشید تموم میشن. ",
-    "دنیا پر از کدهای باگه، ولی زندگی ارزش دیباگ کردن رو داره.",
-    "گاهی اوقات بهترین کار اینه که شمشیرت رو زمین بذاری و فقط استراحت کنی. ",
-    "به نظر خسته میای. می‌خوای یه فنجون قهوه پیکسلی برات بریزم؟ ☕",
-    "بزرگ‌ترین جادو، کدهاییه که با عشق می‌نویسی.",
-    "... سرت رو بالا بگیر مسافر",
-    "پیشنهاد می‌کنم گیت‌هاب من رو چک کنی، کدهای جادویی اونجا پنهان شده!",
-    "اینجا امن‌ترین نقطه اینترنت برای توئه. هر چقدر دوست داری بمون. ",
-    "زندگی مثل یه بازی آرپی‌جیه، لول‌آپ کردن زمان می‌بره، ناامید نشو."
-  ];
+  const oracleMessages = ["گاهی یک ایده کوچک ارزش دنبال کردن دارد.", "پروژه‌ها از یک مسئله ساده شروع می‌شوند.", "اگر چیزی جالب بود، ارزش بررسی بیشتر را دارد.", "هر بار که برمی‌گردید، شاید چیز تازه‌ای اینجا باشد.", "گاهی بهتر است کنار آتش بمانید و فکر کنید."];
 
-  const KNIGHT_STATIC = "knight_2.png"; 
 
-  setTimeout(() => {
-    typeEffect(activeText, finalInitialText, 35, () => {
-      isTypingActive = false;
-      showChoices();
+  const letterFiles = [1, 2, 3, 4].map(n => 'knight-letter-0' + n + '.png');
+  const drinkFile = 'knight-drink-sheet.png';
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let knightPhase = 'intro';
+  let knightTimer = null;
+  let knightAccepted = false;
+  let knightCancelled = false;
+
+  function loadKnightAsset(src) {
+    return new Promise(resolve => {
+      const asset = new Image();
+      asset.onload = () => resolve(true);
+      asset.onerror = () => resolve(false);
+      asset.src = src;
     });
-  }, 300);
+  }
+
+  const lettersReady = Promise.all(letterFiles.map(loadKnightAsset)).then(results => results.every(Boolean));
+  const drinkReady = loadKnightAsset(drinkFile);
+
+  function knightState(phase, frame) {
+    knightPhase = phase;
+    knightImg.dataset.phase = phase;
+    knightImg.dataset.frame = String(frame);
+  }
+
+  function letterFrame(index, phase) {
+    knightImg.style.backgroundImage = 'url("' + letterFiles[index] + '")';
+    knightImg.style.backgroundSize = '100% 100%';
+    knightImg.style.backgroundPosition = 'center';
+    knightState(phase, index + 1);
+  }
+
+  function drinkFrame(index, phase) {
+    knightImg.style.backgroundImage = 'url("' + drinkFile + '")';
+    knightImg.style.backgroundSize = '800% 400%';
+    knightImg.style.backgroundPosition = (index % 8 * 100 / 7) + '% ' + (Math.floor(index / 8) * 100 / 3) + '%';
+    knightState(phase, index + 1);
+  }
+
+  function playKnightFrames(frames, render, phase, complete, index = 0) {
+    if (knightCancelled) return;
+    const frame = frames[index];
+    render(frame[0], phase);
+    knightTimer = setTimeout(() => {
+      if (index + 1 < frames.length) {
+        playKnightFrames(frames, render, phase, complete, index + 1);
+      } else {
+        knightTimer = null;
+        complete();
+      }
+    }, frame[1]);
+  }
+
+  async function startDrinking() {
+    if (!knightAccepted || knightCancelled || !knightImg) return;
+    if (!await drinkReady || knightCancelled || knightPhase !== 'idle') return;
+    if (reducedMotion.matches) {
+      drinkFrame(0, 'idle');
+      return;
+    }
+    const frames = Array.from({length: 32}, (_, i) => [i, i === 11 ? 200 : i === 31 ? 1000 : 100]);
+    playKnightFrames(frames, drinkFrame, 'drinking', () => {
+      drinkFrame(0, 'idle');
+      const delay = 1000 + Math.floor(Math.random() * 9000);
+      knightTimer = setTimeout(startDrinking, delay);
+    });
+  }
+
+  function stowLetter() {
+    if (!knightImg || !knightAccepted || knightCancelled || knightPhase !== 'letter-held') return;
+    const finished = () => {
+      letterFrame(0, 'idle');
+      startDrinking();
+    };
+    if (reducedMotion.matches) {
+      finished();
+    } else {
+      playKnightFrames([[3, 80], [2, 100], [1, 100], [0, 100]], letterFrame, 'letter-stow', finished);
+    }
+  }
+
+  async function beginKnightScene() {
+    if (!knightImg) return;
+    letterFrame(0, 'intro');
+    const available = await lettersReady;
+    if (knightCancelled) return;
+    if (!available) {
+      knightState('idle', 1);
+      if (knightAccepted) startDrinking();
+      return;
+    }
+    const hold = () => {
+      letterFrame(3, 'letter-held');
+      if (knightAccepted) stowLetter();
+    };
+    if (reducedMotion.matches) {
+      hold();
+    } else {
+      playKnightFrames([[0, 120], [1, 120], [2, 120], [3, 120]], letterFrame, 'letter-reveal', hold);
+    }
+  }
+
+  function acceptKnightScene() {
+    knightAccepted = true;
+    if (knightPhase === 'letter-held') stowLetter();
+    if (knightPhase === 'idle') startDrinking();
+  }
+
+  function cancelKnightScene() {
+    knightCancelled = true;
+    clearTimeout(knightTimer);
+    knightTimer = null;
+  }
+
+  typeEffect(activeText, finalInitialText);
+  showChoices();
+  beginKnightScene();
 
   function handleResize() {
-    const newIsLargeScreen = window.innerWidth >= 1280;
-    if (newIsLargeScreen === isLargeScreen) return;
-
-    const wasLocked = selectionLocked;
-    const previousActiveText = activeText;
-    const previousChoicesContainer = activeChoicesContainer;
-    const choicesWereVisible = !previousChoicesContainer.classList.contains('hidden');
-
-    previousChoicesContainer.classList.add('hidden');
-
-    isLargeScreen = newIsLargeScreen;
+    const nextLarge = window.innerWidth >= 1280;
+    if (nextLarge === isLargeScreen) return;
+    const previousText = activeText.innerHTML;
+    activeChoicesContainer.classList.add("hidden");
+    isLargeScreen = nextLarge;
     activeText = isLargeScreen ? pcText : mobileText;
     activeChoicesContainer = isLargeScreen ? pcChoices : mobileChoices;
-
-    if (!isLargeScreen && !wasLocked && !isTypingInProgress) {
-      isTypingActive = true;
-      activeText.classList.remove('typing');
-      activeText.classList.add('typing-red');
-      if (mobileEmoji) mobileEmoji.classList.add('animate-bounce');
-      typeEffect(activeText, "عه عه!!! چرا داری منو به زمین میکشی مسافر!!!!", 35, () => {
-        isTypingActive = false;
-        if (choicesWereVisible) showChoices();
-      });
-    } else {
-      activeText.innerHTML = previousActiveText.innerHTML;
-      activeText.classList.remove('typing', 'typing-red');
-      activeText.classList.add(activeText.id === 'mobile-text' ? 'typing-red' : 'typing');
-      if (choicesWereVisible && !wasLocked) showChoices();
-    }
+    typeEffect(activeText, previousText);
+    if (!selectionLocked) showChoices();
+    else activeChoicesContainer.classList.add("hidden");
   }
 
   window.addEventListener('resize', handleResize);
@@ -392,7 +440,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function showChoices() {
     if (selectionLocked) return;
     activeChoicesContainer.classList.remove('hidden');
-    activeChoicesContainer.classList.add('fade-in-pixel');
+    activeChoicesContainer.classList.remove('fade-in-pixel');
     updateSelectionVisuals();
     enableSelectionControls();
   }
@@ -435,9 +483,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (selectedOption === 'yes') {
       linksArea.classList.remove('hidden');
-      let resultText = (isLargeScreen || isRealMobile) 
-        ? "انتخاب هوشمندانه‌ای بود مسافر... پروژه‌هام توی گیت‌هابه، از همینجا هم می‌تونی باهام در ارتباط باشی. 🔥"
-        : "دس خوش مسافر! دکمه مهمون کردن هم باز شد، صفا دادی.";
+      acceptKnightScene();
+      const resultText = "انتخاب خوبی بود. پروژه‌ها در گیت‌هاب قرار دارند؛ راه‌های ارتباطی هم همین‌جا هستند.";
       if (isRealMobile) {
         activeText.classList.remove('typing-red');
         activeText.classList.add('typing');
@@ -445,6 +492,7 @@ document.addEventListener("DOMContentLoaded", () => {
       typeEffect(activeText, resultText, 35);
     } else {
       linksArea.classList.add('hidden');
+      cancelKnightScene();
       triggerYouDiedScreen();
     }
   }
@@ -461,13 +509,14 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       opt.addEventListener('click', (e) => {
         e.stopPropagation();
+        selectedOption = opt.getAttribute('data-choice');
         confirmSelection();
       });
     });
   }
 
   document.addEventListener('keydown', (e) => {
-    if (selectionLocked || isTypingActive) return;
+    if (selectionLocked || (e.target instanceof HTMLElement && e.target.closest('button, a, input, textarea'))) return;
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
       selectedOption = 'no';
       updateSelectionVisuals();
@@ -521,7 +570,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (knightImg) {
-    restartGifAnimation(knightImg, "knight.gif");
     knightImg.addEventListener('click', (e) => {
       e.stopPropagation();
       progressQuest('knight');
@@ -529,11 +577,8 @@ document.addEventListener("DOMContentLoaded", () => {
       void knightImg.offsetWidth; 
       knightImg.classList.add('hit-shake');
 
-      if (isTypingActive) {
-        showFloatingBubble("صبر کن بزرگ ترت داره صحبت میکنه", !isRealMobile);
-      } 
-      else if (!isTypingActive && !selectionLocked) {
-        showFloatingBubble("...مگه چشم نداری", false);
+      if (!selectionLocked) {
+        showFloatingBubble("ابتدا انتخاب کنید.", false);
       } 
       else if (selectionLocked) {
         if (isTypingInProgress) return;
@@ -557,24 +602,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-    setTimeout(() => {
-      knightImg.src = KNIGHT_STATIC;
-      scheduleNextKnightAnimation();
-    }, 3000);
-
-    function triggerKnightAnimation() {
-      restartGifAnimation(knightImg, "knight.gif");
-      setTimeout(() => {
-        knightImg.src = KNIGHT_STATIC; 
-        scheduleNextKnightAnimation();
-      }, 3000); 
-    }
-
-    function scheduleNextKnightAnimation() {
-      const randomDelay = Math.floor(Math.random() * 9000) + 1000; 
-      setTimeout(triggerKnightAnimation, randomDelay);
-    }
   }
 
-  loadGameState();
 });
